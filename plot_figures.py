@@ -12,6 +12,7 @@ import matplotlib
 matplotlib.use("Agg")
 from matplotlib import pyplot as plt
 from matplotlib import font_manager
+from matplotlib.legend_handler import HandlerTuple
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 import numpy as np
@@ -159,6 +160,8 @@ def draw_group_scores(base, rows, densities, grid):
         ),
     )
     for title, title_y, header_y, first_y, stride, height, columns, labels, endpoint, xlabel, xlabel_y in panels:
+        change_panel = endpoint == "change"
+        panel_height = height - 0.010 if change_panel else height
         fig.text(LEFT, title_y, title, size=10.8, weight="bold")
         for (x, width), label in zip(columns, labels, strict=True):
             fig.add_artist(base["Rectangle"]((x, header_y - 0.0165), width, 0.033,
@@ -167,21 +170,30 @@ def draw_group_scores(base, rows, densities, grid):
             fig.text(x + width / 2, header_y, label, va="center", ha="center", size=9.5, weight="bold")
         for j, group in enumerate(base["GROUPS"]):
             bottom = first_y - j * stride
+            if change_panel:
+                bottom += 0.005
+                if j < len(base["GROUPS"]) - 1:
+                    separator_y = bottom - 0.0055
+                    fig.add_artist(base["Line2D"]((0.034, 0.967), (separator_y, separator_y),
+                                                  transform=fig.transFigure, color="#D1D7DB",
+                                                  linewidth=0.44, zorder=-1))
             group_label = group.replace("Depressive ", "Depressive\n")
-            fig.text(0.149, bottom + height / 2, group_label, ha="right", va="center", size=9.15,
+            fig.text(0.149, bottom + panel_height / 2, group_label, ha="right", va="center", size=9.15,
                      linespacing=1.42, weight="bold" if j == 0 else "regular")
             for (x, width), label in zip(columns, labels, strict=True):
-                ax = fig.add_axes((x, bottom, width, height))
+                ax = fig.add_axes((x, bottom, width, panel_height))
                 ax.set(ylim=(-0.45, 2.45), yticks=[])
                 base["clean"](ax, xaxis=j == len(base["GROUPS"]) - 1)
-                if j == 0:
+                if change_panel:
+                    ax.set_facecolor("none")
+                elif j == 0:
                     ax.set_facecolor(base["PRIMARY"])
                 if endpoint == "level":
                     ax.set(xlim=(-0.065, 3.0), xticks=(0, 1, 2, 3))
                     ax.grid(axis="x", color=base["LINE"], linewidth=0.52)
                 else:
                     ax.set(xlim=(-0.27, 0.27), xticks=(-0.2, -0.1, 0, 0.1, 0.2))
-                    ax.axvline(0, color="#929AA0", linewidth=0.72, linestyle=(0, (3, 2)), zorder=2)
+                    ax.axvline(0, color="#838D96", linewidth=0.72, linestyle=(0, (3, 2)), zorder=2)
                 for k, (source, style) in enumerate(zip(base["OBS"], styles, strict=True)):
                     y = 2 - k
                     estimate = base["triple"](rows[group, source, endpoint, label], "mean")
@@ -283,12 +295,67 @@ def draw_individual_scores(rows):
     return fig
 
 
+def history_panel_legends(fig, number):
+    common = dict(loc="center", frameon=False, fontsize=9.45, handletextpad=.43,
+                  borderaxespad=0, borderpad=0, columnspacing=1.22, handlelength=1.6)
+    shades = [
+        Rectangle((0, 0), 1, 1, facecolor=fill, edgecolor=edge, linewidth=.6)
+        for fill, edge in (("#F7E8E6", "#BA8883"), ("#E4F1E9", "#759988"))
+    ]
+    shade_labels = (["Worse with History", "Better with History"] if number == 7
+                    else ["Larger error with History", "Smaller error with History"])
+    fig.legend(handles=shades, labels=shade_labels, bbox_to_anchor=(.566, .477),
+               ncol=2, **common)
+    if number in (5, 6):
+        gray = "#525B63"
+        conditions = [
+            tuple(Line2D([], [], marker=shape, markeredgecolor=gray,
+                         markerfacecolor=face, linestyle="", markersize=4.6)
+                  for shape in ("o", "s"))
+            for face in ("white", gray)
+        ]
+        reference = Line2D([], [], color="#78828B", linestyle=(0, (3, 2)), linewidth=.9)
+        fig.legend(handles=[*conditions, reference],
+                   labels=["Current", "History",
+                           "Human survey" if number == 5 else "Human survey change"],
+                   handler_map={tuple: HandlerTuple(ndivide=None, pad=.3)},
+                   bbox_to_anchor=(.566, .017), ncol=3, **common)
+
+
+def compact_history_layout(fig, first_title):
+    # Trim canvas space around the first title while preserving the physical panel sizes.
+    title_shift = .050
+    bottom_padding = .009
+    height_factor = 1 - title_shift - .017 + bottom_padding
+
+    def compact_y(y):
+        return (y + bottom_padding) / height_factor
+
+    width, height = fig.get_size_inches()
+    axes = [(ax, ax.get_position().bounds) for ax in fig.axes]
+    anchors = [(legend, legend.get_bbox_to_anchor().transformed(fig.transFigure.inverted()))
+               for legend in fig.legends]
+    fig.set_size_inches(width, height * height_factor, forward=False)
+    for ax, (x, y, w, h) in axes:
+        ax.set_position((x, compact_y(y), w, h / height_factor))
+    for label in fig.texts:
+        x, y = label.get_position()
+        if label is first_title:
+            y -= title_shift
+        label.set_position((x, compact_y(y)))
+    for strip in fig.artists:
+        strip.set_y(compact_y(strip.get_y()))
+        strip.set_height(strip.get_height() / height_factor)
+    for legend, anchor in anchors:
+        legend.set_bbox_to_anchor((anchor.x0, compact_y(anchor.y0)), transform=fig.transFigure)
+
+
 def draw_history(b, number, records):
     plt, Rectangle, Line2D = b["plt"], b["Rectangle"], b["Line2D"]
     fig = plt.figure(figsize=(8.2, 5.45))
     fig.interval_count = 0
     models, styles = b["MODELS"], b["STYLES"][1:]
-    b["legends"](fig, models, styles, top=0.994)
+    history_panel_legends(fig, number)
     specs = {
         5: (("level", "effect", "(a) Change in group mean error", ("2007", "2009")),
             ("level", "gap", "(b) Group mean gaps", b["YEARS"])),
@@ -302,24 +369,13 @@ def draw_history(b, number, records):
         top = (0.920, 0.457)[panel]
         bottom = (0.574, 0.108)[panel]
         height = 0.234
-        fig.text(0.162, top, title, size=10.3, weight="bold")
-        if display == "gap":
-            markers = (
-                Line2D([], [], marker="o", color="#525B63", label="Current", linestyle="", markersize=4),
-                Line2D([], [], marker="o", color="#525B63", label="History", markerfacecolor="white", linestyle="", markersize=4),
-            )
-            fig.legend(handles=markers, loc="center right", bbox_to_anchor=(0.97, top+0.009),
-                       ncol=2, frameon=False, fontsize=8.1, handletextpad=0.22, columnspacing=1.15)
-        else:
-            old_worse = "Lower agreement" if kind == "direction" else "Larger error"
-            old_better = "Higher agreement" if kind == "direction" else "Smaller error"
-            fig.legend(handles=[Rectangle((0,0),1,1,facecolor=color, label=label)
-                         for color, label in (("#F7E8E6", old_worse), ("#E4F1E9", old_better))],
-                       loc="center right", bbox_to_anchor=(0.97, top + 0.009), ncol=2,
-                       frameon=False, fontsize=8.1, handlelength=1.2, columnspacing=1.0)
+        title_y = top + (.023 if panel == 0 else -.019)
+        heading = fig.text(0.162, title_y, title, size=10.3, weight="bold")
+        if panel == 0:
+            first_title = heading
         for j, group in enumerate(b["GROUPS"]):
             fig.text(0.148, bottom + height * (4.55 - j) / 5.1, group.replace("Depressive ", "Depressive\n"),
-                     va="center", ha="right", size=8.9, linespacing=1.42,
+                     va="center", ha="right", size=9.25, linespacing=1.35,
                      weight="bold" if j == 0 else "regular")
         gap = 0.028
         width = (0.808 - gap * (len(dates)-1)) / len(dates)
@@ -340,11 +396,13 @@ def draw_history(b, number, records):
             x = 0.162 + k * (width + gap)
             fig.add_artist(Rectangle((x, top-0.090),width,0.037,transform=fig.transFigure,
                                      facecolor=b["PRIMARY"],edgecolor="none"))
-            fig.text(x+width/2,top-0.072,date,ha="center",va="center",size=9.2,weight="bold")
+            date_label = "2005 (shared)" if number == 5 and date == "2005" else date
+            fig.text(x+width/2,top-0.072,date_label,ha="center",va="center",size=9.25,weight="bold")
             ax = fig.add_axes((x,bottom,width,height))
             ax.set(xlim=limits, xticks=ticks, ylim=(-0.55,4.55),yticks=[])
             ax.xaxis.set_major_formatter(plt.FuncFormatter(lambda val,_: f"{val:.3g}".replace("-", "−")))
             b["clean"](ax)
+            ax.tick_params(axis="x",labelsize=9.25)
             if display == "effect":
                 ax.axvspan(limits[0], 0, color="#F7E8E6", zorder=0)
                 ax.axvspan(0, limits[1], color="#E4F1E9", zorder=0)
@@ -362,13 +420,24 @@ def draw_history(b, number, records):
                 else:
                     c, hst = row["current_gap"][0], row["history_gap"][0]
                     ax.plot([c, hst], [y, y], color=color, lw=.9)
-                    ax.plot(c,y,marker=marker,color=color,markersize=3.7)
+                    ax.plot(c,y,marker=marker,color=color,
+                            mfc="white" if c != hst else color,markersize=3.7)
                     if c != hst:
-                        ax.plot(hst,y,marker=marker,color=color,mfc="white",markersize=3.7)
+                        ax.plot(hst,y,marker=marker,color=color,markersize=3.7)
         label = ("History minus Current (pp)" if kind=="direction" else
                  "Current error minus History error" if display=="effect" else
                  "Model minus Human survey")
-        fig.text(0.568, bottom-0.067, label, ha="center", size=8.8)
+        fig.text(0.568, bottom-0.067, label, ha="center", size=9.25)
+    compact_history_layout(fig, first_title)
+    fig.canvas.draw()
+    title_box = first_title.get_window_extent(fig.canvas.get_renderer())
+    center_y = fig.transFigure.inverted().transform((0, (title_box.y0 + title_box.y1) / 2))[1]
+    handles = [Line2D([], [], marker=marker, color=color, markersize=5.2, linestyle="")
+               for color, _, marker in styles]
+    fig.legend(handles=handles, labels=models, loc="center right",
+               bbox_to_anchor=(.97, center_y), ncol=2, frameon=False,
+               fontsize=9.45, handletextpad=.43, borderaxespad=0,
+               borderpad=0, columnspacing=1.25, handlelength=1.5)
     return fig
 
 

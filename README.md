@@ -1,6 +1,6 @@
 # Longitudinal symptom survey simulation
 
-Analysis and figure code for *Simulating Longitudinal Psychological Symptom Reports with Large Language Models*. The study compares three waves of human questionnaire responses with Qwen and Gemma responses generated using current-wave information, with or without earlier experience reports. The code evaluates group means and changes, individual score and change errors, and change-direction agreement.
+Analysis and figure code for a longitudinal study of psychological symptom reports. The study compares three waves of human questionnaire responses with Qwen and Gemma responses generated using current-wave information, with or without earlier experience reports. The code evaluates group means and changes, individual score and change errors, and change-direction agreement.
 
 ## Install and test
 
@@ -55,6 +55,6 @@ See each script's `--help` for arguments. The reference check compares the corre
 python plot_figures.py /path/to/Supplementary_Tables rendered-figures
 ```
 
-This reads Tables S5–S8 from the supplement and renders Figures 3–7 and S1–S4. For Figure 2, include `--arrays /path/to/authorized-arrays.npz` to construct the participant-score distributions. The script checks the means and standard deviations against Table S4 before plotting. Figure 1 is a workflow schematic supplied separately as an editable draw.io artifact.
+The default command reads Tables S5–S8 and renders Figures 3–7 and S1–S4. To render Figure 2, also provide Table S4 and pass `--arrays /path/to/authorized-arrays.npz`. The script checks the participant-score means and standard deviations against Table S4 before plotting. The manuscript supplies the Figure 1 workflow schematic separately.
 
 The repository contains code and synthetic tests. It does not contain respondent records, generated individual responses, survey instruments, model weights, or reviewer files.
