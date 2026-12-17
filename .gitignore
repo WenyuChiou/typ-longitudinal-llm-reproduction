@@ -9,3 +9,21 @@ __pycache__/
 .env.*
 outputs/
 local/
+
+# Keep data and local replication outputs out of the code repository.
+*.zip
+*.jsonl
+*.parquet
+*.sav
+*.dta
+*.json
+!Code/aggregate_sha256.json
+Tables/
+Prompt_Examples/
+Code/SQ2/data/
+Code/SQ3/data/
+Code/**/figures/
+demo/
+replay/
+results/
+.ruff_cache/

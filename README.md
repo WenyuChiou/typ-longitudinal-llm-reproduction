@@ -1,60 +1,53 @@
-# Longitudinal symptom survey simulation
+# Evaluating How Well Large Language Models Reproduce Within-Person Symptom Fluctuations in a Longitudinal Survey
 
-Analysis and figure code for a longitudinal study of psychological symptom reports. The study compares three waves of human questionnaire responses with Qwen and Gemma responses generated using current-wave information, with or without earlier experience reports. The code evaluates group means and changes, individual score and change errors, and change-direction agreement.
+This repository contains the statistical analysis and figure code for the three study questions below. It uses saved questionnaire ratings from the Taiwan Youth Project and the corresponding simulated ratings from Qwen 3.8 and Gemma 4. All commands run locally after installation. They make no model calls.
 
-## Install and test
+## What the analysis measures
 
-Use Python 3.11 or later. The archived charts were rendered with Matplotlib 3.10.7 and Arial.
+For each person, score the same eligible symptom items in 2005, 2007 and 2009. Subtract that person's own three-wave mean from each wave's score. Calculate this mean separately for the human survey and for each model, condition and run. A positive value indicates more severe symptoms than that person's average. Category agreement means both deviations were above, at or below their respective means in the same wave. It does not measure change between adjacent waves.
 
-```sh
-python -m pip install -r requirements.txt
-python -m unittest discover -s tests
-python run.py --demo --output demo-sensitivity
-```
+**Current** uses the participant's background and experiences reported at that wave. **History** also includes experiences from earlier study waves. Neither condition receives the person's symptom ratings. Both conditions share the same 2005 answers within a model and run. Their 2005 deviations can differ because the later answers contribute to each three-wave mean.
 
-The demo uses synthetic responses. The code reads local files and performs offline statistics and rendering.
+1. **SQ1. Under Current, how accurately do LLMs identify when participants report more or less severe symptoms than usual and by how much?** Compare the distributions, category agreement and mean absolute error (MAE). See Figure 3, Figures S1–S2 and Tables S4, S4a, S8, S8a, S9 and S12.
+2. **SQ2. For the same participants and waves, do simulated deviations agree more closely with those in the human survey under History than under Current?** A positive MAE reduction means Current minus History. For agreement, a positive change means History minus Current in percentage points. See Figure 4, Table 2, Tables S5–S6 and the per-run results in S10, S11a and S11b.
+3. **SQ3. Under each condition, how closely do LLMs reproduce the observed difference between female and male participants in average symptom deviations at each wave?** Each contrast is the female mean minus the male mean. Table 3 subtracts the human contrast from the corresponding LLM contrast. See Figure 5, Figure S3 and Table S7. Table S13 reports results within each group.
 
-## Authorized inputs
+The study includes 1,253 participants and three runs per model. Each estimate uses the paired observations across runs. The 2,000 stratified bootstrap resamples draw participants with all their waves and runs together. The three runs stay fixed. The [analysis guide](Code/README.md) documents item membership, eligibility, the matching reference, Nash–Sutcliffe efficiency (NSE), resampling and the input schema.
 
-The Taiwan Youth Project public-use releases can be requested from the Survey Research Data Archive, Academia Sinica. Relevant releases are [2005](https://srda.sinica.edu.tw/search/metadata/detail/C00238_3), [2007](https://srda.sinica.edu.tw/search/metadata/detail/C00272_2), and [2009](https://srda.sinica.edu.tw/search/metadata/detail/D00124_1). Follow the archive’s terms. The article supplement documents question mappings and fixed local model settings. Keep participant and generated-response files in authorized local storage.
+## Run from the project root
 
-The sensitivity-analysis input is an NPZ with exactly these numeric arrays.
-
-| Array | Shape and content |
-|---|---|
-| `human` | `(people, 3, 16)`, item ratings 0–4 or NaN, waves ordered 2005, 2007, 2009 |
-| `generated` | `(2, 2, repetitions, people, 3, 16)`, the same item scale and order, Qwen then Gemma and Current then History, with shared 2005 responses |
-| `weights` | `(draws, people)`, paired whole-person bootstrap resample counts with the original subject and stratum order |
-| `band` | Scalar stability half-width in score units. The study fixed it at 0.11387732477239512. |
-
-The article used 1,253 linked participants, three repetitions, and 2,000 stratified bootstrap draws. The supplemental analyses keep the same participants, the common item set for each participant, and the shared first-wave model responses. The original profile-to-array preparation requires data and model records covered by the applicable access conditions.
-
-## Run the primary comparisons
+Use a clean virtual environment. The reference environment uses Python 3.14, NumPy 2.4.2, Matplotlib 3.10.7, PyMuPDF 1.26.7 and Arial. Font substitutions can affect image layout. Use a fresh output path for each command and keep Python assertions enabled.
 
 ```sh
-python export_primary.py --demo --output demo-primary
-python export_primary.py --input /path/to/authorized-arrays.npz --output local-primary
+python -m pip install -r Code/requirements.txt
+python -m unittest discover -s Code
+python Code/run_study.py --demo --out demo
 ```
 
-The exporter writes `primary_estimates.csv`, `history_contrasts.csv`, and `run_metadata.json`. For the main estimates it also accepts input without the `weights` array, in which case it returns point estimates. To rebuild the bootstrap count matrix from aligned stratum labels, call `primary_analysis.stratified_counts(strata, draws=2000, seed=20261011)`. The original order of participants and ordering of stratum labels must be preserved. The supplement specifies how the strata were defined.
+**Code only.** The demo uses 72 fictional participants. It checks the complete scoring and estimation path, including paired confidence intervals. Demo outputs have no empirical interpretation.
 
-The public source covers analysis and plotting from scored inputs. The supplement documents questionnaire assembly and the fixed generation settings. The original score extraction and questionnaire-generation workflows require the archived materials and authorized local transcripts.
-
-## Run sensitivity checks
+**Published summaries.** Extract the companion archive. From that folder run the following command. With a separate checkout, replace the period after `--bundle` with the path to the extracted folder that contains both `Tables/` and `Code/`.
 
 ```sh
-python run.py --input /path/to/authorized-arrays.npz --output local-sensitivity
-python check_reference.py local-sensitivity/sensitivity_estimates.csv /path/to/Supplementary_Tables
+python Code/run_study.py --bundle . --out replay
 ```
 
-See each script's `--help` for arguments. The reference check compares the corresponding metrics at the original precision. Table S8 retains several legacy item-group diagnostics. The check uses shared definitions and does not treat the legacy item groupings as the four named symptom groups in the article.
+The command verifies 26 input files against the SHA-256 values in the code. It rebuilds Table S12 from the counts in S4a, checks both the paired contrasts and the three run-specific results, and exports the values for Tables 2, 3, S9, S10, S11a and S11b to `replay/Paper/`. It uses the archived participant bootstrap estimates and intervals. It cannot estimate new intervals from summary tables alone. Add `--tables-only` to skip plotting.
 
-## Reproduce quantitative displays
+- `replay/Figures/` contains Figures 3–5 and S1–S3 as PDF, SVG and PNG.
+- `replay/Word/` contains the manuscript images. Figures 3–5 use the PDF pages at 400 dpi. Figures S1–S3 use the native PNG files.
+- Figures 1–2 illustrate the study design and prompts. Table 1 describes symptom groups. These are editorial materials. They are outside the numerical workflow.
+
+**Authorized paired ratings.** Researchers with an aligned panel in the [specified format](Code/README.md) can run the calculations from item ratings. This command creates the 14 statistical CSV files in `results/Tables/` and the paper tables, distributions, histogram counts and plot inputs in `results/Paper/`.
 
 ```sh
-python plot_figures.py /path/to/Supplementary_Tables rendered-figures
+python Code/run_study.py --input /secure/panel.npz --out results
 ```
 
-The default command reads Tables S5–S8 and renders Figures 3–7 and S1–S4. To render Figure 2, also provide Table S4 and pass `--arrays /path/to/authorized-arrays.npz`. The script checks the participant-score means and standard deviations against Table S4 before plotting. The manuscript supplies the Figure 1 workflow schematic separately.
+For a check against the original study only, add `--check-against /path/to/extracted/companion`. This compares every row of the 14 result tables, six additional figure CSV files, both sets of violin profiles and the joint histograms. The absolute tolerance is 1e-10. Matching the resampling intervals requires the original within-stratum order and run order. Use the study bundle for the manuscript-specific plot ranges.
 
-The repository contains code and synthetic tests. It does not contain respondent records, generated individual responses, survey instruments, model weights, or reviewer files.
+## Access and version scope
+
+The public code checkout contains no empirical data. The companion package provides aggregate results and redacted examples. The input surveys are available separately under the [SRDA agreement](https://srda.sinica.edu.tw/user/agreement) for [2005](https://doi.org/10.6141/TW-SRDA-C00238_3-2), [2007](https://doi.org/10.6141/TW-SRDA-C00272_2-2) and [2009](https://doi.org/10.6141/TW-SRDA-D00124_1-2). The survey releases do not include the paired LLM ratings. Keep all participant records, joined panels, individual prompts and response logs outside this repository. The analysis starts after linkage and response generation. It cannot reproduce model generation, runtime or token counts.
+
+The Git checkout keeps the earlier group-mean and adjacent-wave analyses under `legacy/` for historical reference. Run those commands from inside that directory only. The companion archive includes only the current analysis.
