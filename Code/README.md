@@ -85,7 +85,7 @@ These individual plotting commands assume the Code and Tables folders from the c
     python SQ2/plot_sq2.py
     python SQ3/plot_sq3.py
 
-The first command in this block rebuilds Table S12 from the aggregate counts in Table S4a with the Python standard library. The second draws Figures S2 and S3 with the style used in the article. The last two scripts generate Figure 4 and Figure 5 and additional views inside the respective figures folders. Work from a fresh copy to avoid overwriting images. These scripts use archived aggregate estimates and violin profiles. They do not generate new LLM responses. The SQ3 copy of Table S7 matches the primary CSV. The two verified.json files refer to the versioned inputs for the plotting scripts. These figures use only the aggregate files provided here.
+The first command in this block rebuilds Table S12 from the aggregate counts in Table S4a with the Python standard library. The second draws Figures S2 and S3 with the style used in the article. The last two scripts generate Figure 4, Figures 5 and 6, and Figures S4 through S9. Figure S4 uses the original-scale estimates and intervals in Table_S7_Sex_Contrasts.csv. Figure S5 uses SQ3_Changes.csv and Figures S6–S9 use SQ3_Items.csv. Work from a fresh copy to avoid overwriting images. These scripts use archived aggregate estimates and violin profiles. They do not generate new LLM responses. The SQ3 copy of Table S7 matches the primary CSV. These figures use only the aggregate files provided here.
 
 The printed values in Table 2 use the sign of an improvement. For MAE only, negate the history_minus_current estimate in Table S6 and reverse and negate the two endpoints. The change in agreement in Table S5 uses percentage points. The Current agreement table can be joined to other files using the short model name. In the distribution file, the corresponding labels are Qwen 3.8 and Gemma 4.
 
@@ -120,3 +120,7 @@ python -B test_eligibility.py
 ~~~
 
 The check uses invented records with 12, 13, 15, and 16 common items. The original study panel contained 1,252 participants with 16 common items and one with 15. This input check does not alter the scoring or estimation procedure.
+
+## Adjacent waves and individual items
+
+With paired ratings, run_study.py also produces SQ3_Changes.csv and SQ3_Items.csv. The former covers two successive intervals and five scores. The latter uses each person's deviation from their own three-wave mean for each item. A missing survey rating at any wave excludes that person from the analysis of that item in every source and run. Each bootstrap draw retains the same participants as Table S7 and rescales the weights over the eligible participants. An empty group in any draw stops the calculation. Each LLM contrast subtracts the survey contrast within the same draw. The survey rows leave this last comparison blank.

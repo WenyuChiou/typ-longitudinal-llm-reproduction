@@ -24,5 +24,7 @@
   "Code/SQ3/data/SQ3_By_run.csv": "6bd6187088802dc0dfac480491d9cf09092988092998b7710c7895505b9755f3",
   "Code/SQ3/data/SQ3_Group_means.csv": "1a18eb0a6c8610b54f7579a3351dc80690046bde34479f8854439ad79f1bcff6",
   "Code/SQ3/data/Table_S7_Sex_Contrasts.csv": "7438dc28bc1c46ccd6e6d21805c95fb77ec2c4cafd19b573a9d5892d6aaf2f64",
-  "Code/SQ3/verified.json": "af86cc7c77c56f1b3adfc19cde4cd6ef8b217b45b36508be4cd049cb90c05ad1"
+  "Code/SQ3/verified.json": "af86cc7c77c56f1b3adfc19cde4cd6ef8b217b45b36508be4cd049cb90c05ad1",
+  "Code/SQ3/data/SQ3_Changes.csv": "3fca7bdd1c587b4d68eff84872ab1d388fd62c10cf92d21ffce41269511e3a6a",
+  "Code/SQ3/data/SQ3_Items.csv": "a14708f0fa6544acb66941d6230ec4a08d93c521e62831bf5953ff4ca2d82224"
 }

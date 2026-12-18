@@ -9,6 +9,7 @@ import export_by_wave
 import paper_tables
 import reproduce as core
 import run_details
+import sq3_details
 import summarize_violins as violins
 import within_person_sd
 
@@ -135,3 +136,4 @@ def calculate(panel, output):
     s12 = paper_tables.read(output / "Paper" / "Table_S12.csv")
     paper_tables.write(tables / "Table_S12_Above_Personal_Mean.csv", s12)
     plot_data(panel, output / "Paper")
+    sq3_details.build(panel, output / "Paper")

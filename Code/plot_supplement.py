@@ -37,11 +37,11 @@ lookup = {
     for r in table(tables / "Table_S7_Sex_Contrasts.csv")
 }
 fig, axat, t = canvas(468, 530)
-legend(fig, 15)
+legend(fig, 516)
 for panel, (letter, title) in enumerate(
     [("A", "Category agreement (%)"), ("B", "Mean absolute error (score units)")]
 ):
-    yy = panel * 249
+    yy = panel * 249 - 32
     tag(t, 48 + yy, letter, title)
     for j, year in enumerate(years):
         title_strip(fig, t, LEFTS[j], 68 + yy, WIDTH, year)
@@ -61,9 +61,9 @@ write(fig, out, "S2")
 
 # Positive or negative errors are relative to the signed human survey difference.
 fig, axes, t = canvas(468, 540)
-legend(fig, 16)
+legend(fig, 526)
 for p, c in enumerate(["current", "history"]):
-    y = p * 239
+    y = p * 239 - 32
     tag(t, 48 + y, "AB"[p], c.capitalize())
     for j, yr in enumerate(YEARS):
         title_strip(fig, t, LEFTS[j], 68 + y, WIDTH, yr)
@@ -77,6 +77,6 @@ for p, c in enumerate(["current", "history"]):
         for k, measure in enumerate(MEASURES):
             for i, m in enumerate(MODELS):
                 value = lookup["centered", m, c, "model_minus_human_contrast", measure, yr]
-                dot(ax, value, k + (-0.19 if i == 0 else 0.19), i, hollow=c == "history", size=5.8)
-t(234, 524, "LLM difference − human survey difference", 14, ha="center")
+                dot(ax, value, k + (-0.19 if i == 0 else 0.19), i, hollow=c == "current", size=5.8)
+t(234, 492, "LLM difference − human survey difference", 14, ha="center")
 write(fig, out, "S3")

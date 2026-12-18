@@ -1,6 +1,10 @@
 """Regression checks for the three study questions. No archived data required."""
 
+import hashlib
+import json
 from pathlib import Path
+import runpy
+import shutil
 import tempfile
 import unittest
 
@@ -10,6 +14,7 @@ import paper_tables as tables
 import panel_results
 import reproduce
 import run_study
+import sq3_details
 
 
 class StudyTests(unittest.TestCase):
@@ -28,6 +33,60 @@ class StudyTests(unittest.TestCase):
             for condition in reproduce.CONDITIONS:
                 x = self.panel[f"{llm.lower()}_{condition}"][0]
                 np.testing.assert_allclose(m[llm][condition][0], x[:, :, 1:].mean(axis=-1))
+
+    def test_sq3_complete_items_and_paired_changes(self):
+        items = tables.read(self.root / "Paper/SQ3_Items.csv")
+        changes = tables.read(self.root / "Paper/SQ3_Changes.csv")
+        self.assertEqual((len(items), len(changes)), (240, 50))
+        female = self.panel["sex"] == "Female"
+        keep = np.isfinite(self.panel["human"][:, :, 0]).all(axis=1)
+        self.assertEqual(keep.sum(), len(female) - 1)
+        for i, source in enumerate(("human", "qwen_current", "qwen_history")):
+            x = self.panel[source][..., 0].astype(float)
+            x = x - x.mean(axis=-1, keepdims=True)
+            if x.ndim == 3:
+                x = x.mean(axis=1)
+            contrast = x[keep & female].mean(axis=0) - x[keep & ~female].mean(axis=0)
+            for j in range(3):
+                row = items[3 * i + j]
+                self.assertEqual((row["item"], int(row["n_female"])), ("S01", 35))
+                self.assertAlmostEqual(float(row["female_minus_male_estimate"]), contrast[j])
+        human, model = reproduce.scores(self.panel, reproduce.ITEMS["16-item index"])
+        error = model["Qwen"]["current"].mean(axis=1) - human
+        expected = np.diff(error[female].mean(axis=0) - error[~female].mean(axis=0))
+        for j in (0, 1):
+            self.assertEqual(changes[j]["model_minus_survey_estimate"], "")
+            self.assertAlmostEqual(float(changes[j + 2]["model_minus_survey_estimate"]), expected[j])
+
+    def test_sq3_dtype_preserves_estimates_and_intervals(self):
+        for dtype in (np.float16, np.float32):
+            panel = {k: v if k in ("sex", "strata") else v.astype(dtype)
+                     for k, v in self.panel.items()}
+            reproduce.validate(panel)
+            with tempfile.TemporaryDirectory() as temp:
+                out = Path(temp)
+                sq3_details.build(panel, out)
+                for name in ("SQ3_Items.csv", "SQ3_Changes.csv"):
+                    run_study.compare_csv(out / name, self.root / "Paper" / name)
+
+    def test_standalone_sq3_rejects_modified_item_input_before_rendering(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            script = root / "SQ3/plot_sq3.py"
+            data = root / "SQ3/data"
+            data.mkdir(parents=True)
+            shutil.copyfile(Path(__file__).parent / "SQ3/plot_sq3.py", script)
+            pins = {}
+            for name in ("SQ3_Changes.csv", "SQ3_Items.csv", "Table_S7_Sex_Contrasts.csv"):
+                src = self.root / ("Tables" if name.startswith("Table_") else "Paper") / name
+                shutil.copyfile(src, data / name)
+                pins[f"Code/SQ3/data/{name}"] = hashlib.sha256(src.read_bytes()).hexdigest()
+            (root / "aggregate_sha256.json").write_text(json.dumps(pins), encoding="utf-8")
+            with (data / "SQ3_Items.csv").open("ab") as stream:
+                stream.write(b"\n")
+            with self.assertRaisesRegex(ValueError, "SQ3_Items.csv"):
+                runpy.run_path(str(script))
+            self.assertFalse((root / "SQ3/figures").exists())
 
     def test_deviation_and_ties(self):
         x = np.array([[1.0, 2.0, 3.0], [1 / 3, 1 / 3, 1 / 3]])

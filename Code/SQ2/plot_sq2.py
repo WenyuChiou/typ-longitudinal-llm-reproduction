@@ -291,8 +291,7 @@ def focused_violin(x, y, w, h):
 
 
 def source_panel():
-    txt(13, 19, "(A)  Deviations on the 16-item index", 18, bold=True)
-    legend(19)
+    txt(13, 19, "(A)  Deviations on the 16-item index by year", 18, bold=True)
     txt(13, 56.5, "Source", 15.4, bold=True)
     dx = (R - L - 40) / 3
     dy = 29
@@ -311,7 +310,7 @@ def source_panel():
     for k in [1, 3]:
         box(13, top + k * dy - 0.36, 157, 0.75, gridcol)
     mark(17, top + dy * 0.5, 0)
-    txt(29, top + dy * 0.5, "Human survey", 15.25, bold=True, col=colors[0])
+    txt(29, top + dy * 0.5, "Human Survey", 15.25, bold=True, col=colors[0])
     for m in [1, 2]:
         ym = top + 2 * m * dy
         txt(13, ym, names[m], 15.5, bold=True, col=colors[m])
@@ -323,13 +322,16 @@ def source_panel():
 
 
 def direct():
-    new(637)
+    new(669)
     source_panel()
-    txt(13, 294, "(B)  Agreement with the human survey", 18, bold=True)
-    for x, c in [(462, "Current"), (579, "History")]:
-        mark(x, 294, 1, c == "Current", 6.1)
-        mark(x + 14, 294, 2, c == "Current", 6.1)
-        txt(x + 26, 294, c, 15.4)
+    txt(13, 294, "(B)  Agreement across all three waves", 18, bold=True)
+    # Shared key for both panels. Each model has an open and a filled symbol.
+    key_y = H - 19
+    for x, model in [(71, 1), (365, 2)]:
+        txt(x, key_y, full[model], 15.3, bold=True)
+        for dx, condition in [(100, "Current"), (192, "History")]:
+            mark(x + dx, key_y, model, condition == "Current", 8.2)
+            txt(x + dx + 12, key_y, condition, 15.3)
     y0 = 352
     dy = 46
     ht = dy * 5

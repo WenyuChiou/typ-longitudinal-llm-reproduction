@@ -1,326 +1,290 @@
-"""Regenerate SQ3 figure previews from aggregate summaries only.
-Python 3 with numpy, matplotlib and PyMuPDF. No participant records or LLM calls.
-"""
-
+"""Render SQ3 figures from group summaries. Requires matplotlib and numpy, no participant data."""
 from pathlib import Path
-import sys, csv, json, hashlib
+import csv
+import math
+import hashlib
+import io
+import json
 import numpy as np
 import matplotlib as mpl
-
 mpl.use("Agg")
-from matplotlib import pyplot as plt
+import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.patches import Rectangle
 from matplotlib.lines import Line2D
-import fitz
 
-DIR = Path(__file__).resolve().parent
-src = DIR / "data"
-dest = DIR / "figures"
-dest.mkdir(exist_ok=False)
-for k, expected in json.loads((DIR / "verified.json").read_text(encoding="utf8"))["data"].items():
-    if hashlib.sha256((src / k).read_bytes()).hexdigest() != expected:
-        raise ValueError(f"Unexpected aggregate file: {k}")
+BASE = Path(__file__).resolve().parent
+DATA, OUT = BASE/"data", BASE/"figures"
+PINS = json.loads((BASE.parent / "aggregate_sha256.json").read_text(encoding="utf-8"))
+INPUTS = {}
+for filename in ("Table_S7_Sex_Contrasts.csv", "SQ3_Changes.csv", "SQ3_Items.csv"):
+    raw = (DATA / filename).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != PINS[f"Code/SQ3/data/{filename}"]:
+        raise ValueError(f"Unexpected data for {filename}. Use the matching companion files.")
+    INPUTS[filename] = raw.decode("utf-8-sig")
 
+import sys
+if "--journal-style" in sys.argv:  # Optional technical-visual-explainer style, if installed.
+    from paper_figure_kit import apply_domain_style
+    apply_domain_style("social-psychometrics-apa","en")
+# Keep the approved document's exact print width, font, ticks, and export settings.
+mpl.rcParams.update({"savefig.bbox": None, "xtick.major.pad":3, "ytick.major.pad":3,
+                      "xtick.direction":"out","ytick.direction":"out",
+                      "xtick.major.size":3, "ytick.major.size":3, "axes.grid":False})
+FONT = next(f for f in ("Arial","Liberation Sans","DejaVu Sans") if f in
+            {r.name for r in font_manager.fontManager.ttflist})
+INK, GRID, ZERO, BAND = "#20272C", "#DCE2E6", "#647482", "#F1F4F6"
+DARK, BLUE, RED = "#525C64", "#18699F", "#B74431"
+mpl.rcParams.update({"font.family":FONT, "font.size":10, "axes.edgecolor":"#51595F",
+    "axes.linewidth":0.65, "text.color":INK, "xtick.color":INK, "ytick.color":INK,
+    "pdf.fonttype":42, "svg.fonttype":"none","svg.hashsalt":"sq3-sex-contrasts",
+    "savefig.facecolor":"white", "lines.solid_capstyle":"round"})
+SOURCES=[("Human survey","observed"), ("Qwen","current"), ("Qwen","history"),
+         ("Gemma","current"), ("Gemma","history")]
+GROUPS = ["Somatization","Sleep difficulties","Depressive symptoms","Hostility"]
+COLOURS = [DARK,BLUE,BLUE,RED,RED]
+MARKS = ["D","o","o","s","s"]
+YEARS = ["2005","2007","2009"]
+PERIODS = ["2005–2007","2007–2009"]
+WIDTH = 467.28
+NAMES = {"centered":"Figure_6","original":"Figure_S4","change":"Figure_S5"}
+AXIS = {"centered":"Difference in mean deviations (female − male)",
+        "original":"Difference in mean scores (female − male)",
+        "change":"Difference in mean changes (female − male)"}
+SCALES = {"centered":(.12, .05),"original":(.305,.10),"change":(.18,.05)}
+EST = {}
+def read(name):
+    return list(csv.DictReader(io.StringIO(INPUTS[name], newline="")))
+def record(scale, g, wave, r, prefix=""):
+    i = SOURCES.index((r["source"],r["condition"]))
+    k = (scale,g,wave,i)
+    if k in EST:
+        raise ValueError(f"Duplicate row {k}")
+    a,l,u = (float(r[prefix+j]) for j in ("estimate","ci_low","ci_high"))
+    if not all(map(math.isfinite,(a,l,u))) or not l <= a <= u:
+        raise ValueError(k)
+    EST[k]=a,l,u
+for rec in read("Table_S7_Sex_Contrasts.csv"):
+    if rec["metric"] == "female_minus_male":
+        record(rec["scale"],rec["construct"],rec["wave"],rec)
+for rec in read("SQ3_Changes.csv"):
+    record("change",rec["construct"],rec["first"]+"–"+rec["last"],rec,"female_minus_male_")
+assert len(EST) == 200
 
-def read(f):
-    with (src / f).open(encoding="utf-8-sig") as fil:
-        return list(csv.DictReader(fil))
+def canvas(height):
+    fig = plt.figure(figsize=(WIDTH/72,height/72))
+    view=fig.add_axes([0,0,1,1],zorder=0)
+    view.set(xlim=(0,WIDTH),ylim=(height,0))
+    view.set_axis_off()
+    def text(x,y,t,sz=10,bold=False,col=INK,ha="left",**kwargs):
+        return view.text(x,y,t,fontsize=sz,color=col,va="center",ha=ha,
+                         weight="bold" if bold else "normal",**kwargs)
+    return fig,view,text
 
-
-font = next(
-    (
-        f
-        for f in ("Arial", "Liberation Sans", "DejaVu Sans")
-        if any(k.name == f for k in font_manager.fontManager.ttflist)
-    ),
-    "DejaVu Sans",
-)
-ink = "#20272C"
-gridcol = "#DCE2E6"
-refcol = "#647482"
-bandcol = "#F1F4F6"
-names = ["Human survey", "Qwen", "Gemma"]
-full = ["Human survey", "Qwen 3.8", "Gemma 4"]
-colors = ["#525C64", "#18699F", "#B74431"]
-mk = ["D", "o", "s"]
-mpl.rcParams.update(
-    {
-        "font.family": font,
-        "font.size": 15,
-        "axes.edgecolor": "#51595F",
-        "axes.linewidth": 0.8,
-        "xtick.color": ink,
-        "ytick.color": ink,
-        "text.color": ink,
-        "pdf.fonttype": 42,
-        "svg.fonttype": "none",
-        "svg.hashsalt": "BRMSQ3",
-        "path.simplify": False,
-    }
-)
-mpl.rcParams["axes.unicode_minus"] = False
-
-
-def new(height):
-    global W, H, fig, texts, axes, marks, curves
-    W, H = 688, height
-    fig = plt.figure(figsize=(W / 72, H / 72), dpi=144)
-    texts = []
-    axes = []
-    marks = []
-    curves = []
-
-
-def txt(x, y, s, sz=15, ha="left", bold=False, col=ink):
-    t = fig.text(
-        x / W,
-        1 - y / H,
-        s,
-        fontsize=sz,
-        color=col,
-        fontweight="bold" if bold else "normal",
-        ha=ha,
-        va="center",
-        linespacing=1.04,
-    )
-    texts.append(t)
-
-
-def box(x, y, l, h, c, edge="none", lw=0):
-    fig.add_artist(
-        Rectangle(
-            (x / W, 1 - (y + h) / H),
-            l / W,
-            h / H,
-            transform=fig.transFigure,
-            fc=c,
-            ec=edge,
-            lw=lw,
-            zorder=-3,
-        )
-    )
+def dot(ax, x, y, i, size=4.85, **kwargs):
+    return ax.plot(x,y,ls="none",marker=MARKS[i],markersize=size if i else size-.3,
+              markerfacecolor="white" if i in (1,3) else COLOURS[i],
+              markeredgecolor=COLOURS[i],markeredgewidth=.96 if i in (1,3) else .58,zorder=6,**kwargs)[0]
 
 
-def stripe(x, y, l, label):
-    box(x, y, l, 25, bandcol)
-    txt(x + l / 2, y + 12.5, label, 14.5 if "agreement" in label else 15.35, "center", True)
-
-
-def mark(x, y, i, opened=False, ms=6.4):
-    fig.add_artist(
-        Line2D(
-            [x / W],
-            [1 - y / H],
-            ls="none",
-            marker=mk[i],
-            ms=ms,
-            mec=colors[i],
-            mew=1.1 if opened else 0.7,
-            mfc="white" if opened else colors[i],
-            transform=fig.transFigure,
-        )
-    )
-
-
-def legend(y):
-    for x, i in [(451, 1), (568, 2)]:
-        mark(x, y, i)
-        txt(x + 12, y, full[i], 15.5)
-
-
-def plot(x, y, w, h, lim, ylim, tks, ticklabs=None):
-    ax = fig.add_axes((x / W, 1 - (y + h) / H, w / W, h / H))
-    axes.append(ax)
-    ax.set_ylim(ylim, 0)
-    ax.set_xlim(lim)
-    ax.set_yticks([])
-    ax.set_xticks(tks, ticklabs if ticklabs else [str(s).replace("-", "−") for s in tks])
-    ax.tick_params(axis="x", length=3.5, width=0.8, pad=5, labelsize=14.7)
-    ax.spines[["left", "top", "right"]].set_visible(False)
-    ax.set_axisbelow(True)
-    return ax
-
-
-def zline(ax):
-    ax.axvline(0, color=refcol, ls=(0, (3, 2.6)), lw=1, zorder=-1)
-
-
-def dot(ax, triple, y, m, sz=6, opened=False):
-    est, lo, hi = triple
-    assert (
-        ax.get_xlim()[0] <= lo + 1e-10
-        and lo <= est + 1.0e-10
-        and est <= hi + 1.0e-10
-        and hi < ax.get_xlim()[1]
-    )
-    wh = None
-    if hi - lo > 1e-10:
-        wh = ax.plot(
-            [lo, hi], [y, y], color=colors[m], marker="|", ms=sz + 1.4, mew=1.12, lw=1.32, zorder=5
-        )[0]
-    pt = ax.plot(
-        est,
-        y,
-        marker=mk[m],
-        ms=sz,
-        ls="none",
-        mfc="white" if opened else colors[m],
-        mec=colors[m],
-        mew=1.04 if opened else 0.65,
-        zorder=6,
-    )[0]
-    marks.append((pt, wh, triple, y, m))
-
-
-def save(name, ncurves, nmarks):
-    assert len(curves) == ncurves and len(marks) == nmarks
-    for pt, wh, v, y, m in marks:
-        np.testing.assert_allclose([pt.get_xdata()[0], pt.get_ydata()[0]], [v[0], y], atol=1e-12)
-        assert pt.get_marker() == mk[m]
-        if wh:
-            np.testing.assert_allclose(wh.get_xdata(), v[1:], atol=1.0e-12)
-        else:
-            assert v[2] - v[1] < 1.0e-10
+def key(v,txt,y):
+    """One centered line shared by all panels. Versions identify the LLMs, shapes and fill identify the series."""
+    left=(WIDTH-423)/2
+    dot(v,left+2,y,0,5.5)
+    txt(left+10,y,"Human Survey",10.05,False,INK)
+    for x,i,model in [(left+98,1,"Qwen 3.8"),(left+278,3,"Gemma 4")]:
+        txt(x,y,model,10.05,True,INK)
+        dot(v,x+56,y,i,5.3)
+        txt(x+63,y,"Current",10.05)
+        dot(v,x+108,y,i+1,5.3)
+        txt(x+115,y,"History",10.05)
+def finish(fig,name,count,seen):
+    if len(seen)!=count or len(set(seen))!=count:
+        raise AssertionError((name,len(seen)))
     fig.canvas.draw()
-    rr = fig.canvas.get_renderer()
-    alltxt = texts + [t for ax in axes for t in ax.get_xticklabels() if t.get_visible()]
-    for i, tx in enumerate(alltxt):
-        bb = tx.get_window_extent(rr)
-        assert bb.x0 > 0 and bb.y0 > 0 and bb.x1 < fig.bbox.x1 and bb.y1 < fig.bbox.y1, (
-            tx.get_text(),
-            bb,
-        )
-        for prev in alltxt[:i]:
-            assert not bb.overlaps(prev.get_window_extent(rr)), (prev.get_text(), tx.get_text())
-    for ext in ["pdf", "svg", "png"]:
-        fig.savefig(dest / (name + "." + ext), dpi=450, facecolor="white")
+    for ext in ("pdf","svg","png"):
+        meta={"Creator":"Matplotlib","Date":None} if ext=="svg" else (
+            {"Creator":"Matplotlib","CreationDate":None} if ext=="pdf" else {})
+        fig.savefig(OUT/(name+"."+ext),dpi=420,metadata=meta)
     plt.close(fig)
-    with fitz.open(dest / (name + ".pdf")) as pdf:
-        p = pdf[0]
-        fontsizes = [
-            s["size"]
-            for b in p.get_text("dict")["blocks"]
-            if "lines" in b
-            for ln in b["lines"]
-            for s in ln["spans"]
-        ]
-        assert min(fontsizes) > 14 and len(pdf) == 1
-        assert all(w[0] >= 0 and w[1] >= 0 and w[2] < W and w[3] < H for w in p.get_text("words"))
-        assert not any(
-            t in p.get_text() for t in ("12B", "27B", "Direction agreement", "Wave score −")
-        )
-        p.get_pixmap(matrix=fitz.Matrix(2, 2)).save(dest / (name + "_preview.png"))
-        print(name, "density curves", ncurves, "marks", nmarks, "minfont", round(min(fontsizes), 2))
+    print(name, len(seen), "estimates with 95% CIs",FONT)
+
+def ticks(x, grid=2):
+    if abs(x)<.0001:
+        return "0"
+    return f"{x:.{grid}f}".replace("-","−")
+
+def vertical(scale):
+    H=405
+    fig,v,txt=canvas(H)
+    key(v,txt,H-11)
+    txt(10,184,AXIS[scale],10.8,ha="center",rotation=90)
+    years = PERIODS if scale=="change" else YEARS
+    n=len(years)
+    lim,step=SCALES[scale]
+    limits=(-lim,lim) if scale!="original" else (-.092,.318)
+    vals = [-2*step,-step,0,step,2*step] if scale!="original" else [0,.1,.2,.3]
+    if scale=="change":
+        vals=[-.15,-.10,-.05,0,.05,.10,.15]
+    seen=[]
+    for j,g in enumerate(GROUPS):
+        x=52+211*(j%2)
+        y=11+187*(j//2)
+        w,ht=195,141
+        txt(x,y,"("+chr(65+j)+")  "+g,11.65,True)
+        ax=fig.add_axes([x/WIDTH,(H-y-ht-13)/H,w/WIDTH,ht/H])
+        ax.set(xlim=(-.5,n-.5),ylim=limits)
+        ax.set_xticks(range(n),years,fontsize=10.1)
+        ax.set_yticks(vals,[ticks(a) for a in vals],fontsize=9.55)
+        ax.tick_params(axis="x",length=0,pad=5)
+        ax.tick_params(axis="y",length=2,pad=3,width=.5)
+        ax.spines[["top","right"]].set_visible(False)
+        if j%2:
+            ax.tick_params(left=False,labelleft=False)
+            ax.spines["left"].set_visible(False)
+        for ytick in vals:
+            if ytick:
+                ax.axhline(ytick,color=GRID,lw=.48,zorder=0)
+        ax.axhline(0,ls=(0,(3,2.5)),lw=.82,color=ZERO,zorder=1)
+        for i in range(n-1):
+            ax.axvline(.5+i,color=GRID,lw=.55,zorder=0)
+        for k,year in enumerate(years):
+            for i,ofs in enumerate((-.333,-.144,-.005,.185,.324)):
+                xid=k+ofs
+                spec=(scale,g,year,i)
+                seen.append(spec)
+                a,lo,hi=EST[spec]
+                assert limits[0] < lo <= hi < limits[1]
+                col=COLOURS[i]
+                if hi-lo>1.e-12:
+                    ax.plot([xid,xid],[lo,hi],lw=.90,color=col,marker="_",ms=4.9,mew=.82,markeredgecolor=col,zorder=4)
+                point=dot(ax,xid,a,i,size=4.9)
+                assert abs(point.get_ydata()[0]-a)<1e-12
+    finish(fig,NAMES[scale],4*n*5,seen)
 
 
-db = {
-    (a["construct"], a["scale"], int(a["wave"]), a["source"], a["condition"]): tuple(
-        float(a[k]) for k in ("estimate", "ci_low", "ci_high")
-    )
-    for a in read("Table_S7_Sex_Contrasts.csv")
-    if a["metric"] == "female_minus_male"
-}
-assert len(db) == 150
-years = [2005, 2007, 2009]
+def index_figure():
+    H=394
+    fig,v,txt=canvas(H)
+    seen=[]
+    L,R,gap=122,WIDTH-9.5,15.5
+    wide=(R-L-2*gap)/3
+    dy=18.5
+    for first,scale,title,limits,vals in [
+        (True,"original","Original symptom scores",(-.028,.228),[0,.1,.2]),
+        (False,"centered","Deviations from personal means",(-.078,.078),[-.05,0,.05])]:
+        top=0 if first else 188
+        txt(6.5,top+10.7,"(A)  "+title if first else "(B)  "+title,11.65,True)
+        txt(6.5,top+32,"Source",10.2,True)
+        txt(65,top+32,"Condition",10.2,True)
+        y=top+45.4
+        for k in (1,3):
+            v.plot([6.5,L-9],[y+k*dy]*2,color=GRID,lw=.65)
+        txt(6.5,y+.5*dy,"Human Survey",10.1,True,DARK)
+        for ix,model in enumerate(("Qwen","Gemma")):
+            txt(6.5,y+(2+2*ix)*dy,model,10.1,True,COLOURS[1+2*ix])
+            for cc,condition in enumerate(("Current","History")):
+                txt(65,y+(1.5+2*ix+cc)*dy,condition,10.0)
+        for k,year in enumerate(YEARS):
+            x=L+k*(wide+gap)
+            v.add_patch(Rectangle((x,top+23.3),wide,17.4,lw=0,color=BAND))
+            txt(x+wide/2,top+32,year,10.3,True,ha="center")
+            ax=fig.add_axes([x/WIDTH,(H-y-dy*5)/H,wide/WIDTH,5*dy/H])
+            ax.set(xlim=limits,ylim=(4.5,-.5))
+            ax.set_yticks([])
+            ax.set_xticks(vals,[ticks(t) for t in vals],fontsize=9.65)
+            ax.tick_params(axis='x',pad=3.2,length=2.8,width=.60)
+            ax.spines[['left','top','right']].set_visible(False)
+            ax.axhspan(-.5,.5,color=BAND,lw=0,zorder=-4)
+            for yy in (.5,2.5):
+                ax.axhline(yy,color=GRID,lw=.58,zorder=-2)
+            ax.axvline(0,color=ZERO,ls=(0,(3,2.6)),lw=.76,zorder=0)
+            for i in range(5):
+                spec=(scale,"16-item index",year,i)
+                seen.append(spec)
+                a,lo,hi=EST[spec]
+                assert limits[0]<=lo<=a<=hi<limits[1]
+                if i in (2,4):
+                    ax.plot([EST[(*spec[:-1],i-1)][0],a],[i-1,i],color=COLOURS[i],lw=.78,alpha=.65,zorder=2)
+                if hi-lo>1e-12:
+                    ci=ax.plot([lo,hi],[i,i],color=COLOURS[i],marker="|",ms=5.3,
+                               markeredgecolor=COLOURS[i],mew=.89,lw=.95,zorder=4)[0]
+                    np.testing.assert_allclose(ci.get_xdata(),[lo,hi],rtol=0,atol=1e-12)
+                pt=dot(ax,a,i,i,4.85)
+                assert pt.get_marker()==MARKS[i] and pt.get_xdata()[0]==a
+        txt((L+R)/2,top+163.8,AXIS[scale],10.7,ha="center")
+    key(v,txt,H-11)
+    finish(fig,"Figure_5",30,seen)
 
+def item_pages():
+    import textwrap
+    itemdata = read("SQ3_Items.csv")
+    assert len(itemdata)==240
+    for r in itemdata:
+        record("item",r["item"],r["wave"],r,"female_minus_male_")
+    for j,group in enumerate(GROUPS):
+        details=[r for r in itemdata if r["construct"]==group and r["source"]=="Human survey"
+                 and r["wave"]=="2005"]
+        rows=[dict(item=f"{len(details)}-item score",symptom=group,n_female=627,n_male=626)]+details
+        top,dy=61,68
+        H=top+dy*len(rows)+70
+        fig,v,txt=canvas(H)
+        txt(5,13,group,14.4,True)
+        txt(WIDTH-5,13,"627 female and 626 male participants",10.4,False,DARK,ha="right")
+        v.plot([5,WIDTH-5],[27,27],color=GRID,lw=.67)
+        key(v,txt,H-11)
+        left,spacing=135,11
+        width=(WIDTH-left-11-2*spacing)/3
+        txt(5,45,"Symptom",10.3,True)
+        for k,year in enumerate(YEARS):
+            x=left+k*(width+spacing)
+            v.add_patch(Rectangle((x,36),width,18,lw=0,color=BAND))
+            txt(x+width/2,45,year,10.4,True,ha="center")
+        seen=[]
+        for idx,info in enumerate(rows):
+            uid=info["item"]
+            t=top+dy*idx
+            name=info["symptom"]
+            lines=textwrap.wrap(name,width=22,break_long_words=False)
+            different = int(info["n_female"])!=627 or int(info["n_male"])!=626
+            t0=t+dy/2-(len(lines)+int(different))*6.55
+            txt(5,t0,uid,10.35,True)
+            for a,line in enumerate(lines):
+                txt(5,t0+13*(a+1),line,9.9)
+            if different:
+                txt(5,t0+13*(len(lines)+1),f"{info['n_female']} female, {info['n_male']} male",9.25,col=DARK)
+            if idx>0:
+                v.plot([5,WIDTH-6],[t,t],lw=.8 if idx==1 else .55,color="#B6C2CC" if idx==1 else GRID)
+            for k,year in enumerate(YEARS):
+                x=left+k*(width+spacing)
+                ax=fig.add_axes([x/WIDTH,(H-t-dy+1)/H,width/WIDTH,(dy-2)/H])
+                ax.set(xlim=(-.211,.211),ylim=(4.73,-.73))
+                ax.set_yticks([])
+                ax.set_xticks([-.15,0,.15],["−0.15","0","0.15"],fontsize=9.4)
+                last=idx==len(rows)-1
+                ax.tick_params(axis="x",length=2.2 if last else 0,width=.65,pad=3,labelbottom=last)
+                ax.spines[["top","left","right"]].set_visible(False)
+                ax.spines["bottom"].set_visible(last)
+                ax.axhspan(-.5,.5,color=BAND,lw=0)
+                ax.axvline(0,ls=(0,(3,2.5)),lw=.72,color=ZERO,zorder=1)
+                for u in (-.15,.15):
+                    ax.axvline(u,color=GRID,lw=.46,zorder=0)
+                for i in range(5):
+                    spec=("centered",group,year,i) if idx==0 else ("item",uid,year,i)
+                    a,lo,hi=EST[spec]
+                    seen.append(spec)
+                    assert -.211 < lo <= hi < .211
+                    if hi-lo>1e-12:
+                        ax.plot([lo,hi],[i,i],lw=.92,color=COLOURS[i],marker="|",ms=5,mew=.85,
+                                markeredgecolor=COLOURS[i],zorder=4)
+                    point=dot(ax,a,i,i,4.6)
+                    assert abs(point.get_xdata()[0]-a)<1e-12
+        txt((left+WIDTH-11)/2,H-38,AXIS["centered"],10.5,ha="center")
+        finish(fig,"Figure_S"+str(j+6),len(rows)*15,seen)
 
-def fmt(t):
-    return "0" if t == 0 else f"{t:.2f}".replace("-", "−")
-
-
-def panel(top, tag, title, measure, scale, lim, ticks, unit):
-    L, R, sep = 181, 674, 23
-    dx = (R - L - 2 * sep) / 3
-    dy = 28
-    txt(13, top + 18, "(" + tag + ")  " + title, 17.8, bold=True)
-    if tag == "A":
-        legend(top + 18)
-    else:
-        for x, c in [(461, "Current"), (579, "History")]:
-            mark(x, top + 18, 1, c == "Current", 6.1)
-            mark(x + 14, top + 18, 2, c == "Current", 6.1)
-            txt(x + 26, top + 18, c, 15.3)
-    txt(13, top + 54.5, "Source", 15.35, bold=True)
-    y0 = top + 74
-    for k in (1, 3):
-        box(13, y0 + k * dy - 0.36, 154, 0.77, gridcol)
-    mark(17, y0 + dy * 0.5, 0)
-    txt(29, y0 + dy * 0.5, "Human survey", 15.3, bold=True, col=colors[0])
-    for m in [1, 2]:
-        ym = y0 + 2 * m * dy
-        txt(13, ym, names[m], 15.3, bold=True, col=colors[m])
-        for j, c in enumerate(["Current", "History"]):
-            yp = ym + (j - 0.5) * dy
-            mark(95, yp, m, j == 0, 6)
-            txt(106, yp, c, 15.2)
-    for j, yr in enumerate(years):
-        x = L + j * (dx + sep)
-        stripe(x, top + 42, dx, str(yr))
-        ax = plot(x, y0, dx, dy * 5, lim, dy * 5, ticks, [fmt(a) for a in ticks])
-        ax.axhspan(0, dy, color=bandcol, lw=0, zorder=-4)
-        for k in [1, 3]:
-            ax.axhline(k * dy, color=gridcol, lw=0.78, zorder=-2)
-        zline(ax)
-
-        def get(m, cond):
-            return db[measure, scale, yr, names[m], cond]
-
-        ref = get(0, "observed")
-        dot(ax, ref, 0.5 * dy, 0, 6.8)
-        for m in [1, 2]:
-            vals = get(m, "current"), get(m, "history")
-            yy = [(2 * m + i - 0.5) * dy for i in [0, 1]]
-            ax.plot([u[0] for u in vals], yy, color=colors[m], lw=1, alpha=0.65, zorder=3)
-            for j, co in enumerate(["current", "history"]):
-                dot(ax, vals[j], yy[j], m, 6.2, j == 0)
-    txt((L + R) / 2, top + 254, unit, 15.5, "center")
-
-
-def compose():
-    index = "16-item index"
-    new(558)
-    panel(
-        0,
-        "A",
-        "Original symptom scores",
-        index,
-        "original",
-        (-0.028, 0.228),
-        [0, 0.1, 0.2],
-        "Sex difference in mean scores",
-    )
-    panel(
-        285,
-        "B",
-        "Deviations from personal means",
-        index,
-        "centered",
-        (-0.078, 0.078),
-        [-0.05, 0, 0.05],
-        "Sex difference in mean deviations",
-    )
-    save("Figure_5", 0, 30)
-    if "--paper-only" in sys.argv:
-        return
-    for f, measures in [
-        ("Somatization_and_sleep", ["Somatization", "Sleep difficulties"]),
-        ("Depression_and_hostility", ["Depressive symptoms", "Hostility"]),
-    ]:
-        new(558)
-        for offset, measure in enumerate(measures):
-            panel(
-                285 * offset,
-                "AB"[offset],
-                measure,
-                measure,
-                "centered",
-                (-0.143, 0.143),
-                [-0.1, 0, 0.1],
-                "Sex difference in mean deviations",
-            )
-        save(f, 0, 30)
-
-
-if __name__ == "__main__":
-    compose()
+if __name__=="__main__":
+    OUT.mkdir(exist_ok=False)
+    for mode in ("centered","original","change"):
+        vertical(mode)
+    index_figure()
+    item_pages()

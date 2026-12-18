@@ -16,7 +16,7 @@ import panel_results
 import reproduce
 
 HERE = Path(__file__).resolve().parent
-FIGURES = ("3", "4", "5", "S1", "S2", "S3")
+FIGURES = ('3', '4', '5', '6', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9')
 
 
 def approved_inputs(bundle, target):
@@ -33,9 +33,10 @@ def approved_inputs(bundle, target):
 
 
 def render(stage, output):
-    """Render the six analytical figures with the companion's layout checks."""
+    """Render the thirteen analytical figures with the companion's layout checks."""
     root = stage / "Code"
     programs = (
+        "aggregate_sha256.json",
         "plot_current.py",
         "plot_supplement.py",
         "axes_style.py",
@@ -48,9 +49,9 @@ def render(stage, output):
         ("plot_current.py", "current"),
         ("plot_supplement.py", "supplement"),
         ("SQ2/plot_sq2.py", "--paper-only"),
-        ("SQ3/plot_sq3.py", "--paper-only"),
+        ("SQ3/plot_sq3.py", None),
     ):
-        subprocess.run([sys.executable, "-B", str(root / script), arg], cwd=stage, check=True)
+        subprocess.run([sys.executable, "-B", str(root / script)] + ([arg] if arg else []), cwd=stage, check=True)
     figures = output / "Figures"
     figures.mkdir()
     for number in FIGURES:
@@ -72,7 +73,7 @@ def render(stage, output):
         else:
             with pymupdf.open(figures / f"{stem}.pdf") as pdf:
                 pdf[0].get_pixmap(dpi=400).save(word / f"{stem}.png")
-    print("Rendered Figures 3, 4, 5, S1, S2, S3 (PNG, PDF, SVG) and Word images.")
+    print("Rendered Figures 3–6 and S1–S9 (PNG, PDF, SVG) and Word images.")
 
 
 def from_bundle(bundle, output, plots):

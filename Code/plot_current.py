@@ -56,16 +56,16 @@ primary = "#F2F5F7"
 line = "#DCE2E6"
 
 
-def page(W, H):
+def page(W, H, top=0):
     fig = plt.figure(figsize=(W / 72, H / 72))
 
     def panel(x, y, l, h):
-        return fig.add_axes([x / W, 1 - (y + h) / H, l / W, h / H])
+        return fig.add_axes([x / W, 1 - (y + h - top) / H, l / W, h / H])
 
     def txt(x, y, label, fs=13, ha="left", b=False, **kw):
         return fig.text(
             x / W,
-            1 - y / H,
+            1 - (y - top) / H,
             label,
             ha=ha,
             va="center",
@@ -77,7 +77,7 @@ def page(W, H):
     def band(x, y, l, st):
         fig.add_artist(
             Rectangle(
-                (x / W, 1 - (y + 23) / H),
+                (x / W, 1 - (y + 23 - top) / H),
                 l / W,
                 23 / H,
                 fc=primary,
@@ -114,16 +114,16 @@ def save(fig, name):
 
 
 def figure3():
-    W, H = 564, 630
-    fig, axat, txt, band = page(W, H)
+    W, H = 564, 654
+    fig, axat, txt, band = page(W, H, top=30)
     handles = [
-        Line2D([], [], ls="none", marker=mk, ms=7.7, label=nm, color=c)
+        Line2D([], [], ls="none", marker=mk, ms=7.7, label=("Human Survey" if nm == "Human survey" else nm), color=c)
         for nm, (c, f, mk) in zip(short, styles)
     ]
     fig.legend(
         handles=handles,
         loc="center",
-        bbox_to_anchor=(0.5, 1 - 16 / H),
+        bbox_to_anchor=(0.5, 14 / H),
         ncol=3,
         frameon=False,
         handlelength=1,
@@ -131,7 +131,7 @@ def figure3():
         columnspacing=1.7,
         fontsize=14.1,
     )
-    txt(5, 46, "(A)  Distributions by year", 17.4, b=True)
+    txt(5, 46, "(A)  Deviations from personal means under Current", 17.4, b=True)
     left = 156
     gap = 16
     dx = 122
@@ -178,7 +178,7 @@ def figure3():
                 uses += 1
     assert uses == 45
     txt(355, 384, "Deviation from personal mean", 14.5, "center")
-    txt(5, 416, "(B)  Accuracy across the three waves", 17.4, b=True)
+    txt(5, 416, "(B)  Agreement with the human survey across all three waves", 17.4, b=True)
     ag = readrows(t / "Table_S4_Current_Agreement.csv")
     ma = readrows(t / "Table_S6_Continuous_Estimates.csv")
     for k, (label, x) in enumerate(
@@ -222,6 +222,8 @@ def figure3():
                 sy = j + (-0.2 if m == 1 else 0.2)
                 a.barh(sy, v, color=styles[m][1], height=0.28, zorder=2)
                 plotCI(a, v, lo, hi, m, sy, 4.6)
+    txt(249.5, 639, "← Smaller error", 13.5, "center")
+    txt(460.5, 639, "More matches →", 13.5, "center")
     save(fig, "Figure_3")
 
 
@@ -280,8 +282,8 @@ def figureS1():
             a.spines[["right", "top"]].set_visible(False)
     txt(15, 222, "Deviation from personal mean (LLM)", 14.5, "center", rotation=90)
     txt(307, 427, "Deviation from personal mean (Human survey)", 14.5, "center")
-    txt(57, 464, "Pairs per cell", 13.2, b=True)
-    a = axat(162, 458, 160, 11)
+    txt(60.5, 464, "Pairs per cell", 13.2, b=True)
+    a = axat(165.5, 458, 160, 11)
     cb = fig.colorbar(mpl.cm.ScalarMappable(norm=norm, cmap=cmap), cax=a, orientation="horizontal")
     tk = [1, 10, 100, int(norm.vmax)]
     cb.set_ticks(tk, labels=[str(i) for i in tk])
@@ -290,7 +292,7 @@ def figureS1():
     cb.outline.set_visible(False)
     fig.add_artist(
         Line2D(
-            [367 / W, 395 / W],
+            [370.5 / W, 398.5 / W],
             [1 - 464 / H] * 2,
             transform=fig.transFigure,
             color="#AC3E25",
@@ -298,7 +300,7 @@ def figureS1():
             ls=(0, (3, 2.7)),
         )
     )
-    txt(403, 464, "Equal deviations", 13.2)
+    txt(406.5, 464, "Equal deviations", 13.2)
     save(fig, "Figure_S1")
 
 
