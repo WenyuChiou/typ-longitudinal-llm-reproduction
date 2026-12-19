@@ -2,6 +2,14 @@
 
 This repository contains the statistical analysis and figure code for the three study questions below. It uses saved questionnaire ratings from the Taiwan Youth Project and the corresponding simulated ratings from Qwen 3.8 and Gemma 4. All commands run locally after installation. They make no model calls.
 
+## Code license and data access
+
+The [MIT License](LICENSE) applies only to the original Python source code written by the study authors, including the analysis, plotting and test scripts. Third-party software and other materials retain their own terms.
+
+The code license excludes survey data, questionnaires, codebooks, participant records, prompt templates, model responses, aggregate results, figures, and manuscript text. It grants no rights to redistribute these materials.
+
+Obtain the Taiwan Youth Project public-use files directly from the Survey Research Data Archive (SRDA) at Academia Sinica. Follow the [SRDA Membership Agreement](https://srda.sinica.edu.tw/user/agreement) and the terms of each release. Section 6.5 requires authorization to share SRDA data with others. The survey data are available separately for [2005](https://doi.org/10.6141/TW-SRDA-C00238_3-2), [2007](https://doi.org/10.6141/TW-SRDA-C00272_2-2), and [2009](https://doi.org/10.6141/TW-SRDA-D00124_1-2).
+
 ## What the analysis measures
 
 For each person, score the same eligible symptom items in 2005, 2007 and 2009. Subtract that person's own three-wave mean from each wave's score. Calculate this mean separately for the human survey and for each model, condition and run. A positive value indicates more severe symptoms than that person's average. Category agreement means both deviations were above, at or below their respective means in the same wave. It does not measure change between adjacent waves.
@@ -48,6 +56,6 @@ For a check against the original study only, add `--check-against /path/to/extra
 
 ## Access and version scope
 
-The public code checkout contains no empirical data. The companion package provides aggregate results and redacted examples. The input surveys are available separately under the [SRDA agreement](https://srda.sinica.edu.tw/user/agreement) for [2005](https://doi.org/10.6141/TW-SRDA-C00238_3-2), [2007](https://doi.org/10.6141/TW-SRDA-C00272_2-2) and [2009](https://doi.org/10.6141/TW-SRDA-D00124_1-2). The survey releases do not include the paired LLM ratings. Keep all participant records, joined panels, individual prompts and response logs outside this repository. The analysis starts after linkage and response generation. It cannot reproduce model generation, runtime or token counts.
+The public code checkout contains no empirical data. The companion package provides aggregate results and redacted examples. The SRDA files contain the human survey responses only. Keep all participant records, joined panels, individual prompts and response logs outside this repository. The analysis starts after linkage and response generation. It cannot reproduce model generation, runtime or token counts.
 
 The Git checkout keeps the earlier group-mean and adjacent-wave analyses under `legacy/` for historical reference. Run those commands from inside that directory only. The companion archive includes only the current analysis.
