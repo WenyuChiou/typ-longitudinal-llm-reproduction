@@ -1,6 +1,6 @@
-# Evaluating How Well Large Language Models Reproduce Within-Person Symptom Fluctuations in a Longitudinal Survey
+# Evaluating How Well Large Language Models Reproduce Within-Person Symptom Changes in a Longitudinal Survey
 
-This repository contains the statistical analysis and figure code for the three study questions below. It uses saved questionnaire ratings from the Taiwan Youth Project and the corresponding simulated ratings from Qwen 3.8 and Gemma 4. All commands run locally after installation. They make no model calls.
+This repository contains the statistical analysis and figure code for the three study questions below. It compares questionnaire ratings from the Taiwan Youth Project with the corresponding simulated ratings from Qwen 3.8 and Ministral 3. The code reads saved ratings. It makes no model calls and needs no network connection after installation.
 
 ## Code license and data access
 
@@ -12,50 +12,43 @@ Obtain the Taiwan Youth Project public-use files directly from the Survey Resear
 
 ## What the analysis measures
 
-For each person, score the same eligible symptom items in 2005, 2007 and 2009. Subtract that person's own three-wave mean from each wave's score. Calculate this mean separately for the human survey and for each model, condition and run. A positive value indicates more severe symptoms than that person's average. Category agreement means both deviations were above, at or below their respective means in the same wave. It does not measure change between adjacent waves.
+For each person, score the same eligible symptom items in 2005, 2007 and 2009. Subtract that person's own three-wave mean from each wave's score. Calculate this mean separately for the human survey and for each model, condition and run. A positive value indicates more severe symptoms than that person's average. Category agreement means both deviations were above, at or below their respective means in the same wave.
 
-**Current** uses the participant's background and experiences reported at that wave. **History** also includes experiences from earlier study waves. Neither condition receives the person's symptom ratings. Both conditions share the same 2005 answers within a model and run. Their 2005 deviations can differ because the later answers contribute to each three-wave mean.
+**Current** uses the participant's background and experiences reported at that wave. **History** also includes experiences from earlier study waves. Neither condition receives the person's symptom ratings. Both conditions share the same 2005 answers within a model and run, so the History comparison uses the two later waves.
 
-1. **SQ1. Under Current, how accurately do LLMs identify when participants report more or less severe symptoms than usual and by how much?** Compare the distributions, category agreement and mean absolute error (MAE). See Figure 3, Figures S1–S2 and Tables S4, S4a, S8, S8a, S9 and S12.
-2. **SQ2. For the same participants and waves, do simulated deviations agree more closely with those in the human survey under History than under Current?** A positive MAE reduction means Current minus History. For agreement, a positive change means History minus Current in percentage points. See Figure 4, Table 2, Tables S5–S6 and the per-run results in S10, S11a and S11b.
-3. **SQ3. Under each condition, how closely do LLMs reproduce the observed difference between female and male participants in average symptom deviations at each wave?** Each contrast is the female mean minus the male mean. Table 3 subtracts the human contrast from the corresponding LLM contrast. See Figure 5 for the index and Figure 6 for the four symptom groups. Table S7 gives the estimates. Figure S3 shows the errors in those contrasts. Figure S4 shows original scores, Figure S5 covers changes between consecutive waves and Figures S6–S9 show deviations for each of the 16 items. Table S13 reports results within each group.
+| Question | Main comparison | Code | Figures and tables |
+| --- | --- | --- | --- |
+| **SQ1.** Accuracy with information from the same wave alone | Distributions, mean absolute error (MAE) and category agreement across three waves | `reproduce.py`, `summarize.py` | Figures 3–4 and S1–S2. Tables S4, S4a, S8, S8a, S9 and S12 |
+| **SQ2.** Effect of adding earlier reports of life events | History against Current in 2007 and 2009 | `later_waves.py`, `reproduce.py` | Figures 5–6. Tables 2, S5, S6, S6a, S6b, S10, S11a and S11b |
+| **SQ3.** Differences between female and male participants | Female minus male mean deviation at each wave | `reproduce.py`, `sq3_details.py`, `run_details.py` | Figures 7–8 and S3–S9. Tables 3, S7 and S13 |
+| Reliability of the survey scores, and accuracy for the same person against other people of the same recorded sex | Current, 16-item index | `extra_checks.py` | Tables S1d and S9a |
 
-The study includes 1,253 participants and three runs per model. Each estimate uses the paired observations across runs. The 2,000 stratified bootstrap resamples draw participants with all their waves and runs together. The three runs stay fixed. The [analysis guide](Code/README.md) documents item membership, eligibility, the matching reference, Nash–Sutcliffe efficiency (NSE), resampling and the input schema.
+A positive MAE reduction means Current minus History. A positive change in agreement means History minus Current, in percentage points. The study includes 1,253 participants and three runs per model. The 2,000 stratified bootstrap resamples draw participants with all their waves and runs together. The three runs stay fixed. The [analysis guide](Code/README.md) documents item membership, eligibility, resampling and the input format.
 
 ## Run from the project root
 
-Use a clean virtual environment. The reference environment uses Python 3.14, NumPy 2.4.2, Matplotlib 3.10.7, PyMuPDF 1.26.7 and Arial. Font substitutions can affect image layout. Use a fresh output path for each command and keep Python assertions enabled.
+Use a clean virtual environment. The authors used Python 3.14, NumPy 2.4.2 and Matplotlib 3.10.7.
 
 ```sh
-python -m pip install -r Code/requirements.txt
+python -m pip install -r requirements.txt
 python -m unittest discover -s Code
 python Code/run_study.py --demo --out demo
 ```
 
-**Code only.** The demo uses 72 fictional participants. It checks the complete scoring and estimation path, including paired confidence intervals. Demo outputs have no empirical interpretation.
+The demo uses 72 fictional participants. It runs every calculation, including the paired confidence intervals. Its numbers have no empirical meaning.
 
-**Published summaries.** Extract the companion archive. From that folder run the following command. With a separate checkout, replace the period after `--bundle` with the path to the extracted folder that contains both `Tables/` and `Code/`.
-
-```sh
-python Code/run_study.py --bundle . --out replay
-```
-
-The command verifies 28 input files against the SHA-256 values in the code. It rebuilds Table S12 from the counts in S4a, checks both the paired contrasts and the three run-specific results, and exports the values for Tables 2, 3, S9, S10, S11a and S11b to `replay/Paper/`. It uses the archived participant bootstrap estimates and intervals. It cannot estimate new intervals from summary tables alone. Add `--tables-only` to skip plotting.
-
-- `replay/Figures/` contains Figures 3–6 and S1–S9 as PDF, SVG and PNG.
-- `replay/Word/` contains the manuscript images. Figures 3–6 use the PDF pages at 400 dpi. Figures S1–S9 use the native PNG files.
-- Figures 1–2 illustrate the study design and prompts. Table 1 describes symptom groups. These are editorial materials. They are outside the numerical workflow.
-
-**Authorized paired ratings.** Researchers with an aligned panel in the [specified format](Code/README.md) can run the calculations from item ratings. This command creates the 14 statistical CSV files in `results/Tables/` and the paper tables, distributions, histogram counts and plot inputs in `results/Paper/`.
+Researchers with an aligned panel in the [specified format](Code/README.md) can run the same calculations on their own ratings.
 
 ```sh
 python Code/run_study.py --input /secure/panel.npz --out results
 ```
 
-For a check against the original study only, add `--check-against /path/to/extracted/companion`. This compares all 3,450 rows across the 14 result tables and eight additional figure CSV files (including the 50 rows for changes and 240 rows for individual items). It also checks both sets of violin profiles and the joint histograms. For both additional analyses, each draw pairs the LLM and survey estimates before the confidence intervals are calculated. The absolute tolerance is 1e-10. Matching the resampling intervals requires the original within-stratum order and run order. Use the study bundle for the manuscript-specific plot ranges.
+`results/Tables/` receives the statistical tables. `results/Paper/` receives the values for Tables 2, 3, S9, S10, S11a, S11b and S12, the changes between consecutive waves, the 16 individual items and the additional checks.
 
-## Access and version scope
+The [figure programs](Plotting/README.md) redraw Figures 3–8 and S1–S9 from aggregate estimates. Figures 1 and 2 illustrate the design and contain no calculations.
 
-The public code checkout contains no empirical data. The companion package provides aggregate results and redacted examples. The SRDA files contain the human survey responses only. Keep all participant records, joined panels, individual prompts and response logs outside this repository. The analysis starts after linkage and response generation. It cannot reproduce model generation, runtime or token counts.
+## What is not here
 
-The Git checkout keeps the earlier group-mean and adjacent-wave analyses under `legacy/` for historical reference. Run those commands from inside that directory only. The companion archive includes only the current analysis.
+This repository contains code only. It holds no survey records, participant profiles, prompts, model replies or empirical results. The figure programs need the aggregate tables from the supplementary files of the article. The analysis starts after record linkage and response generation, so it cannot reproduce model generation, runtime or token counts.
+
+`legacy/` keeps earlier group-mean and adjacent-wave analyses for historical reference. They used Qwen 3.8 and Gemma 4 and are not part of the article. Run those commands from inside that directory only.

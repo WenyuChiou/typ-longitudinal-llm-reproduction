@@ -17,12 +17,10 @@ local/
 *.sav
 *.dta
 *.json
-!Code/aggregate_sha256.json
 Tables/
 Prompt_Examples/
-Code/SQ2/data/
-Code/SQ3/data/
-Code/**/figures/
+Plotting/code/data/
+Plotting/code/figures/
 demo/
 replay/
 results/

@@ -31,8 +31,8 @@ MEASURES = [
     "Depressive symptoms",
     "Hostility",
 ]
-MODELS = ["Qwen", "Gemma"]
-FULL = ["Qwen 3.8", "Gemma 4"]
+MODELS = ["Qwen", "Ministral"]
+FULL = ["Qwen 3.8", "Ministral 3"]
 COLORS = ["#195F88", "#A54529", "#30383C"]
 MARKS = ["o", "s", "D"]
 LEFTS = [147, 257, 367]
@@ -56,7 +56,7 @@ def legend(fig, y):
     fig.legend(
         handles=keys,
         loc="center",
-        bbox_to_anchor=(0.5, 1 - y / (fig.get_figheight() * 72)),
+        bbox_to_anchor=(303.3 / 468, 1 - y / (fig.get_figheight() * 72)),
         ncol=2,
         frameon=False,
         fontsize=14,
@@ -75,7 +75,7 @@ def title_strip(fig, put, x, y, width, label):
             width / 468,
             22 / h,
             transform=fig.transFigure,
-            facecolor="#F0F3F4",
+            facecolor="white",
             lw=0,
         )
     )
@@ -93,7 +93,7 @@ def points(ax, lim, ticks, labels, digits=1, zero=False, emphasize=True):
     if labels and emphasize:
         ax.get_yticklabels()[0].set_weight("bold")
     if emphasize:
-        ax.axhspan(-0.5, 0.5, fc="#F3F6F7", lw=0, zorder=-3)
+        ax.axhspan(-0.5, 0.5, fc="white", lw=0, zorder=-3)
     for k in range(1, 5):
         ax.axhline(k - 0.5, color="#DFE6E9", lw=0.65, zorder=-2)
     if zero:
@@ -149,5 +149,68 @@ def canvas(width, height):
 
 
 def tag(put, y, letter, title):
-    put(3, y, "(" + letter + ")", 18, weight="bold")
-    put(39, y, title, 16.5, weight="bold")
+    put(304, y, "(" + letter.lower() + ") " + title, 16.5, ha="center", weight="bold")
+from pathlib import Path
+tables = Path(__file__).resolve().parent / "data"
+out = tables.parent / "figures"
+out.mkdir(exist_ok=True)
+years, groups = YEARS, MEASURES
+vals = {
+    (r["construct"], r["model"], r["wave"]): tuple(
+        float(r[k]) for k in ("agreement_pct", "ci_low", "ci_high")
+    )
+    for r in table(tables / "Table_S4_Current_Agreement.csv")
+}
+mae = {
+    (r["construct"], r["model"], r["metric"]): ci(r)
+    for r in table(tables / "Table_S6_Continuous_Estimates.csv")
+    if r["group"] == "Overall" and r["condition"] == "current"
+}
+lookup = {
+    (r["scale"], r["source"], r["condition"], r["metric"], r["construct"], r["wave"]): ci(r)
+    for r in table(tables / "Table_S7_Sex_Contrasts.csv")
+}
+fig, axat, t = canvas(468, 530)
+legend(fig, 516)
+for panel, (letter, title) in enumerate(
+    [("A", "Category agreement (%)"), ("B", "Mean absolute error (score units)")]
+):
+    yy = panel * 249 - 32
+    tag(t, 48 + yy, letter, title)
+    for j, year in enumerate(years):
+        title_strip(fig, t, LEFTS[j], 68 + yy, WIDTH, year)
+        ax = axat(LEFTS[j], 96 + yy, WIDTH, 159)
+        points(
+            ax,
+            (-5, 65) if panel == 0 else (0.053, 0.547),
+            [0, 30, 60] if panel == 0 else [0.1, 0.3, 0.5],
+            groups if j == 0 else None,
+            digits=panel,
+        )
+        for k, g in enumerate(groups):
+            for i, m in enumerate(MODELS):
+                value = vals[g, m, year] if panel == 0 else mae[g, m, "mae_" + year]
+                dot(ax, value, k + (-0.18 if i == 0 else 0.18), i, size=4.35)
+write(fig, out, "S2")
+
+# Positive or negative errors are relative to the signed human survey difference.
+fig, axes, t = canvas(468, 540)
+legend(fig, 526)
+for p, c in enumerate(["current", "history"]):
+    y = p * 239 - 32
+    tag(t, 48 + y, "AB"[p], c.capitalize())
+    for j, yr in enumerate(YEARS):
+        title_strip(fig, t, LEFTS[j], 68 + y, WIDTH, yr)
+        ax = points(
+            axes(LEFTS[j], 96 + y, WIDTH, 149),
+            (-0.135, 0.135),
+            [-0.1, 0, 0.1],
+            MEASURES if not j else None,
+            zero=True,
+        )
+        for k, measure in enumerate(MEASURES):
+            for i, m in enumerate(MODELS):
+                value = lookup["centered", m, c, "model_minus_human_contrast", measure, yr]
+                dot(ax, value, k + (-0.19 if i == 0 else 0.19), i, hollow=c == "history", size=5.8)
+t(304, 492, "LLM difference − human survey difference", 14, ha="center")
+write(fig, out, "S3")

@@ -4,13 +4,14 @@
 
 The scripts score responses for each participant and wave, calculate deviations from each person's three-wave mean, and compare the human survey with the simulations. They use previously generated ratings and never contact a language model. The examples generate fictional records in memory. No research records, credentials or network connection are needed to run them once the dependencies are installed.
 
-Use Python with NumPy. The analysis was tested with Python 3.14 and NumPy 2.4.2. For plotting, see requirements.txt. Run these commands from the Code directory, choosing new output paths for each test.
+Use Python with NumPy. The authors used Python 3.14 and NumPy 2.4.2. Run these commands from the Code directory, choosing new output paths for each test.
 
     python reproduce.py --demo --out demo_tables
     python within_person_sd.py --demo --out demo_sd.csv
     python run_details.py --demo --out demo_run_tables
+    python extra_checks.py --demo
 
-The first command writes seven tables for 72 fictional participants. The second calculates the average within-person standard deviation. The third reports estimates for each run. The examples share the first wave across conditions and include a missing survey rating. These outputs test the calculations only. They do not reproduce the empirical estimates.
+The first command writes seven tables for 72 fictional participants. The second calculates the average within-person standard deviation. The third reports estimates for each run. The fourth runs the two additional checks described below. To run everything at once, use `python run_study.py --demo --out demo`. The first three examples share the first wave across conditions and include a missing survey rating. These outputs test the calculations only. They do not reproduce the empirical estimates.
 
 ## Use a separate panel
 
@@ -26,7 +27,7 @@ Prepare one NumPy archive with `numpy.savez` and the following seven named array
 | --- | --- | --- |
 | `human` | (N, 3, 16) | Participant, wave, item. Encode missing or invalid human ratings as NaN. |
 | `qwen_current`, `qwen_history` | (N, 3, 3, 16) each | Participant, run, wave, item. Provide complete model ratings. |
-| `gemma_current`, `gemma_history` | (N, 3, 3, 16) each | Same axes as the Qwen arrays. |
+| `ministral_current`, `ministral_history` | (N, 3, 3, 16) each | Same axes as the Qwen arrays. |
 | `sex` | (N,) | Recorded sex as the Unicode string `Female` or `Male`. Both groups are required. |
 | `strata` | (N,) | Integer experience strata in the order given below. |
 
@@ -60,40 +61,46 @@ Pointwise 95% intervals use the 2.5th and 97.5th percentiles of 2,000 bootstrap 
 
 The number of rows above describes the output structure. The joint counts sum to nine times N for each model and construct. The diagonal percentage sum equals pooled Current agreement, up to rounding.
 
-## Additional tables for the Current analyses
+## The two later waves
 
-From the Code directory, use the same paired ratings with the following command.
+Current and History share the same 2005 answers, so the main comparison between them uses 2007 and 2009. Each deviation still uses the person's mean across all three waves.
 
-    python export_by_wave.py panel.npz additional_tables
+    python later_waves.py panel.npz Table_S6a_Later_Waves.csv
 
-This writes Table_S8_Current_Distributions.csv (45 rows) and Current_by_wave_and_run.csv (90 rows). In Table S8, n is the number of participants, runs is the number of ratings per participant for a given measure and year, estimate is the mean deviation, and zero_pct is the percentage at the personal mean. SD describes the spread of the participant deviations, pooled across runs for an LLM. Table S9 combines Current MAE from Table S6 with the Current estimates in Matching_reference.csv. Table S10 is a reorganization of Centered_results_by_run.csv. Table S11a shows MAE and agreement from Current_by_wave_and_run.csv.
+Table S6a has 40 rows, one for each measure, model and set of waves (2007, 2009, both, and all three). The file gives MAE and agreement under each condition, the reduction in MAE (Current minus History) and the gain in agreement (History minus Current), with paired 95% intervals.
 
-## Figures for Section 4.1
+## Distributions and results by run
 
-The following command takes only the accompanying aggregate files and creates a new directory.
+    python summarize.py panel.npz additional_tables
 
-    python plot_current.py plots
+| CSV or JSON file | Rows | Contents |
+| --- | ---: | --- |
+| Distributions.csv | 75 | Percentiles of the deviations for the box plots in Figures 3 and 5 |
+| Table_S8_Current_Distributions.csv | 45 | Mean, interval, SD and percentage at the personal mean |
+| Observed_simulated.csv | 200 | Group means, sex differences and errors for original scores, deviations and changes |
+| SQ3_By_run.csv | 480 | Sex differences for each run |
+| Current_by_wave_and_run.csv | 90 | MAE and agreement by wave and run (Table S11a) |
+| Table_S6a_Later_Waves.csv | 40 | Results for the later waves |
+| Table_S6b_Later_Waves_by_Run.csv | 60 | The same results for each run |
+| Minimum_scores.csv | 5 | Frequency of the lowest possible index score |
+| binned.json | | Counts of paired deviations for Figure S1 |
 
-The two plots use the supplied distributions, observed ranges, cell counts and Tables S4 and S6. Each violin includes the full observed range for the indicated source and year. Figure 3B places mean absolute error on the left and category agreement on the right. Figure S1 pairs the two deviations for the same person and year. Font substitutions can change the layout. The reference plots use Arial.
+In Table S8, SD describes the spread of the participant deviations, pooled across runs for an LLM.
 
-## Additional analyses and figures
+To rebuild Table S12 from the aggregate counts in Table S4a, use only the Python standard library.
 
-These individual plotting commands assume the Code and Tables folders from the companion data package are together. For a code-only checkout, use the root README and run_study.py instead. The manuscript supplement includes the source diagrams for Figures 1 and 2 separately. These are design illustrations.
+    python audit_above_mean.py --source Table_S4a_Current_Joint_Categories.csv --out table_s12_check.csv
 
-    python audit_above_mean.py --out table_s12_check.csv
-    python plot_supplement.py other_plots
-    python SQ2/plot_sq2.py
-    python SQ3/plot_sq3.py
+## Two additional checks
 
-The first command in this block rebuilds Table S12 from the aggregate counts in Table S4a with the Python standard library. The second draws Figures S2 and S3 with the style used in the article. The last two scripts generate Figure 4, Figures 5 and 6, and Figures S4 through S9. Figure S4 uses the original-scale estimates and intervals in Table_S7_Sex_Contrasts.csv. Figure S5 uses SQ3_Changes.csv and Figures S6–S9 use SQ3_Items.csv. Work from a fresh copy to avoid overwriting images. These scripts use archived aggregate estimates and violin profiles. They do not generate new LLM responses. The SQ3 copy of Table S7 matches the primary CSV. These figures use only the aggregate files provided here.
+    python extra_checks.py --input panel.npz --out extra_checks.csv
 
-The printed values in Table 2 use the sign of an improvement. For MAE only, negate the history_minus_current estimate in Table S6 and reverse and negate the two endpoints. The change in agreement in Table S5 uses percentage points. The Current agreement table can be joined to other files using the short model name. In the distribution file, the corresponding labels are Qwen 3.8 and Gemma 4.
-
-The original model generation required local software and participant data. The supplementary examples illustrate the prompt structure with placeholders. A user cannot regenerate the original participant-level ratings from these examples.
+1. **Reliability of the survey scores (Table S1d).** Cronbach's alpha at each wave, and the reliability of change within individuals in a person by wave by item design (Cranford et al., 2006). This uses participants who answered every item of the measure at all three waves.
+2. **The same person against other people (Table S9a).** MAE, category agreement, the percentage of occasions above the personal mean that the model identified, and the correlation of the deviations. Each participant's reports are compared with the simulated answers for that participant, then with those for every other participant of the same recorded sex. The second value is the exact average over all such pairs, so it involves no random shuffling. The bootstrap uses the same draws as the main analysis.
 
 ## Variation within individuals
 
-Table S8a gives a descriptive check of the study's central finding. It uses three scores per participant. For each participant, calculate the sample standard deviation over waves with a denominator of two. Average these standard deviations across participants within each run and then average the run estimates. The observed scores supply one reference per measure. They are not counted as new observations for each run. Table S8, by contrast, reports the spread of deviations across people at a given wave.
+Table S8a describes how much scores vary within each person. It uses three scores per participant. For each participant, calculate the sample standard deviation over waves with a denominator of two. Average these standard deviations across participants within each run and then average the run estimates. The observed scores supply one reference per measure. They are not counted as new observations for each run. Table S8, by contrast, reports the spread of deviations across people at a given wave.
 
     python within_person_sd.py --demo --out demo_sd.csv
     python within_person_sd.py --input panel.npz --out Table_S8a_Within_Person_SD.csv
@@ -107,9 +114,7 @@ The script run_details.py uses the same input arrays and scoring rules as reprod
     python run_details.py --demo --out demo_run_tables
     python run_details.py --input panel.npz --out empirical_run_tables
 
-The first command uses only synthetic inputs. The second requires the paired arrays described above. Table S11b complements S11a (Current_by_wave_and_run.csv) with History for each wave and run. Table S12a counts scores above the personal mean in each run under Current. Table S13 reports individual agreement for each sex, condition, run, and wave and for the three waves together. An empty yearly NSE entry means the study reports that statistic only across all three waves. The file Code/SQ3/data/SQ3_By_run.csv instead gives direct differences between the two groups.
-
-For Table 2, average improvement across the three runs within each measure, LLM and metric in SQ2/data/SQ2_By_Run.csv. The MAE entry uses Current minus History. For category agreement in percentage points and for NSE, a larger value of History minus Current indicates an improvement.
+The first command uses only synthetic inputs. The second requires the paired arrays described above. Table S11b complements S11a (Current_by_wave_and_run.csv) with History for each wave and run. Table S12a counts scores above the personal mean in each run under Current. Table S13 reports individual agreement for each sex, condition, run, and wave and for the three waves together. An empty yearly NSE entry means the study reports that statistic only across all three waves. SQ3_By_run.csv instead gives direct differences between the two groups.
 
 ## Panel checks
 

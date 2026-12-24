@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 
 
-MODELS = ("Qwen", "Gemma")
+MODELS = ("Qwen", "Ministral")
 CONDITIONS = ("current", "history")
 YEARS = (2005, 2007, 2009)
 ITEMS = {

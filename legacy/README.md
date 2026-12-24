@@ -1,5 +1,7 @@
 # Longitudinal symptom survey simulation
 
+> Earlier version, kept for historical reference. It used Gemma 4 and is not part of the article. The current analysis is in `Code/`.
+
 Analysis and figure code for a longitudinal study of psychological symptom reports. The study compares three waves of human questionnaire responses with Qwen and Gemma responses generated using current-wave information, with or without earlier experience reports. The code evaluates group means and changes, individual score and change errors, and change-direction agreement.
 
 ## Install and test
