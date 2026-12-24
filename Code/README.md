@@ -87,7 +87,7 @@ Table S6a has 40 rows, one for each measure, model and set of waves (2007, 2009,
 
 In Table S8, SD describes the spread of the participant deviations, pooled across runs for an LLM.
 
-To rebuild Table S12 from the aggregate counts in Table S4a, use only the Python standard library.
+To rebuild Table S12 from the aggregate counts in Table S4a, use only the Python standard library. The program expects the study sample of 1,253 participants and stops for any other size.
 
     python audit_above_mean.py --source Table_S4a_Current_Joint_Categories.csv --out table_s12_check.csv
 
