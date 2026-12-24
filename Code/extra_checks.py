@@ -1,4 +1,4 @@
-"""Two prespecified checks for the 16-item index. Needs only Python and NumPy.
+"""Two checks for the 16-item index, added after the main analysis with rules set in advance. Needs only Python and NumPy.
 
     python extra_checks.py --demo
     python extra_checks.py --input panel.npz --out extra_checks.csv
