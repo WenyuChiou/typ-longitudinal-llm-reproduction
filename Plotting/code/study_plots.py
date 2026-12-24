@@ -7,8 +7,7 @@ import matplotlib as mpl
 mpl.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
-from matplotlib.font_manager import fontManager, FontProperties
-from matplotlib.textpath import TextPath, TextToPath
+from matplotlib.font_manager import fontManager
 font = 'Arial' if any(f.name == 'Arial' for f in fontManager.ttflist) else 'DejaVu Sans'
 mpl.rcParams.update({
     'font.family':font, 'pdf.fonttype':42, 'ps.fonttype':42, 'svg.fonttype':'none',

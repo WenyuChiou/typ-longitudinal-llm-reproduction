@@ -1,8 +1,6 @@
 """Render Figure S1 from the aggregate files."""
 
-import csv
 import json
-import sys
 from pathlib import Path
 
 code = Path(__file__).resolve().parent

@@ -4,14 +4,11 @@ import csv
 import math
 import hashlib
 import io
-import json
-import numpy as np
 import matplotlib as mpl
 mpl.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.patches import Rectangle
-from matplotlib.lines import Line2D
 
 BASE = Path(__file__).resolve().parent
 DATA, OUT = BASE/"data", BASE/"figures"

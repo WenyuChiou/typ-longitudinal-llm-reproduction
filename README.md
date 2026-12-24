@@ -50,5 +50,3 @@ The [figure programs](Plotting/README.md) redraw Figures 3–8 and S1–S9 from 
 ## What is not here
 
 This repository contains code only. It holds no survey records, participant profiles, prompts, model replies or empirical results. The figure programs need the aggregate tables from the supplementary files of the article. The analysis starts after record linkage and response generation, so it cannot reproduce model generation, runtime or token counts.
-
-`legacy/` keeps earlier group-mean and adjacent-wave analyses for historical reference. They used Qwen 3.8 and Gemma 4 and are not part of the article. Run those commands from inside that directory only.

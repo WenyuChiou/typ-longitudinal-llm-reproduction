@@ -1,10 +1,10 @@
 """Make de-identified summaries for the personal-mean comparisons.
 Use with the matching score panel and study modules provided under Code.
 """
-import sys,csv,io,json
+import sys,csv,json
 from pathlib import Path
 import numpy as np
-import reproduce as core,bin_deviations,later_waves,audit_above_mean
+import reproduce as core,bin_deviations,later_waves
 def csvout(f,rows):
     assert rows
     with Path(f).open('w',encoding='utf8',newline='')as h:
