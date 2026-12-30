@@ -1,5 +1,7 @@
 # Analysis code
 
+The table references below follow manuscript version 73. Filenames are stable program identifiers and can differ from the corresponding table numbers. No study data files are supplied.
+
 ## Run the examples
 
 The scripts score responses for each participant and wave, calculate deviations from each person's three-wave mean, and compare the human survey with the simulations. They use previously generated ratings and never contact a language model. The examples generate fictional records in memory. No research records, credentials or network connection are needed to run them once the dependencies are installed.
@@ -67,7 +69,7 @@ Current and History share the same 2005 answers, so the main comparison between 
 
     python later_waves.py panel.npz Table_S6a_Later_Waves.csv
 
-Table S6a has 40 rows, one for each measure, model and set of waves (2007, 2009, both, and all three). The file gives MAE and agreement under each condition, the reduction in MAE (Current minus History) and the gain in agreement (History minus Current), with paired 95% intervals.
+The output file `Table_S6a_Later_Waves.csv` has 40 rows covering 2007, 2009, both years together and all three waves. Tables S6a and S6c report selected estimates for 2007 and 2009 combined. MAE reduction is Current minus History. Agreement gain is History minus Current.
 
 ## Distributions and results by run
 
@@ -85,9 +87,9 @@ Table S6a has 40 rows, one for each measure, model and set of waves (2007, 2009,
 | Minimum_scores.csv | 5 | Frequency of the lowest possible index score |
 | binned.json | | Counts of paired deviations for Figure S1 |
 
-In Table S8, SD describes the spread of the participant deviations, pooled across runs for an LLM.
+In Table S4b, SD describes the spread of the participant deviations, pooled across runs for an LLM.
 
-To rebuild Table S12 from the aggregate counts in Table S4a, use only the Python standard library. The program expects the study sample of 1,253 participants and stops for any other size.
+To calculate the results in Table S4e from the joint category counts, use only the Python standard library. The program expects the study sample of 1,253 participants and stops for any other size.
 
     python audit_above_mean.py --source Table_S4a_Current_Joint_Categories.csv --out table_s12_check.csv
 
@@ -96,11 +98,11 @@ To rebuild Table S12 from the aggregate counts in Table S4a, use only the Python
     python extra_checks.py --input panel.npz --out extra_checks.csv
 
 1. **Reliability of the survey scores (Table S1d).** Cronbach's alpha at each wave, and the reliability of change within individuals in a person by wave by item design (Cranford et al., 2006). This uses participants who answered every item of the measure at all three waves.
-2. **The same person against other people (Table S9a).** MAE, category agreement, the percentage of occasions above the personal mean that the model identified, and the correlation of the deviations. Each participant's reports are compared with the simulated answers for that participant, then with those for every other participant of the same recorded sex. The second value is the exact average over all such pairs, so it involves no random shuffling. The bootstrap uses the same draws as the main analysis.
+2. **The same person against other people (Table S9).** MAE, category agreement, the percentage of occasions above the personal mean that the model identified, and the correlation of the deviations. Each participant's reports are compared with the simulated answers for that participant, then with those for every other participant of the same recorded sex. The second value is the exact average over all such pairs, so it involves no random shuffling. The bootstrap uses the same draws as the main analysis.
 
 ## Variation within individuals
 
-Table S8a describes how much scores vary within each person. It uses three scores per participant. For each participant, calculate the sample standard deviation over waves with a denominator of two. Average these standard deviations across participants within each run and then average the run estimates. The observed scores supply one reference per measure. They are not counted as new observations for each run. Table S8, by contrast, reports the spread of deviations across people at a given wave.
+Table S4c describes how much scores vary within each person. It uses three scores per participant. For each participant, calculate the sample standard deviation over waves with a denominator of two. Average these standard deviations across participants within each run and then average the run estimates. The observed scores supply one reference per measure. They are not counted as new observations for each run. Table S4b, by contrast, reports the spread of deviations across people at a given wave.
 
     python within_person_sd.py --demo --out demo_sd.csv
     python within_person_sd.py --input panel.npz --out Table_S8a_Within_Person_SD.csv
@@ -114,7 +116,7 @@ The script run_details.py uses the same input arrays and scoring rules as reprod
     python run_details.py --demo --out demo_run_tables
     python run_details.py --input panel.npz --out empirical_run_tables
 
-The first command uses only synthetic inputs. The second requires the paired arrays described above. Table S11b complements S11a (Current_by_wave_and_run.csv) with History for each wave and run. Table S12a counts scores above the personal mean in each run under Current. Table S13 reports individual agreement for each sex, condition, run, and wave and for the three waves together. An empty yearly NSE entry means the study reports that statistic only across all three waves. SQ3_By_run.csv instead gives direct differences between the two groups.
+The first command uses only synthetic inputs. The second requires the paired arrays described above. Table S11b complements S11a (Current_by_wave_and_run.csv) with History for each wave and run. The additional output by run counts scores above the personal mean in each run under Current. A separate output reports individual agreement for each sex, condition, run, and wave and for the three waves together. An empty yearly NSE entry means the study reports that statistic only across all three waves. SQ3_By_run.csv instead gives direct differences between the two groups.
 
 ## Panel checks
 

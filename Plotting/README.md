@@ -1,13 +1,13 @@
 # Redraw the figures from aggregate estimates
 
-These programs read aggregate tables only. The tables are part of the article's supplementary files and are not in this repository. Each program that checks its input stops when a file differs from the one used for the article.
+These scripts document how aggregate estimates were plotted. No input data files are distributed with the repository or supplement. Some scripts verify exact file hashes and will reject other inputs, including demo output. The main figure layouts are earlier versions and may differ from the manuscript. The numbered guide below identifies the analysis shown in each figure.
 
-Place the files as follows before running the programs.
+The scripts expect the following local inputs.
 
 - `Tables/Table_S6a_Later_Waves.csv` in the project root
 - `Plotting/code/data/` with `Agreement.csv`, `Distributions.csv`, `Observed_simulated.csv`, `SQ3_Changes.csv`, `SQ3_Items.csv`, `Table_S4_Current_Agreement.csv`, `Table_S6_Continuous_Estimates.csv`, `Table_S7_Sex_Contrasts.csv` and `binned.json`
 
-Run these commands from the Plotting directory. The figures go to `code/figures`.
+For users with matching inputs, the commands below run from the Plotting directory. Output goes to `code/figures`.
 
     python -m pip install -r requirements.txt
     python -X utf8 code/draw_sq1.py
