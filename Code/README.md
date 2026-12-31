@@ -1,6 +1,6 @@
 # Analysis code
 
-The table references below follow manuscript version 73. Filenames are stable program identifiers and can differ from the corresponding table numbers. No study data files are supplied.
+The table references below follow [PsyArXiv version 2](https://doi.org/10.31234/tw682_v2). Filenames are stable program identifiers and can differ from the corresponding table numbers. No study data files are supplied.
 
 ## Run the examples
 
@@ -131,3 +131,33 @@ The check uses invented records with 12, 13, 15, and 16 common items. The origin
 ## Adjacent waves and individual items
 
 With paired ratings, run_study.py also produces SQ3_Changes.csv and SQ3_Items.csv. The former covers two successive intervals and five scores. The latter uses each person's deviation from their own three-wave mean for each item. A missing survey rating at any wave excludes that person from the analysis of that item in every source and run. Each bootstrap draw retains the same participants as Table S7 and rescales the weights over the eligible participants. An empty group in any draw stops the calculation. Each LLM contrast subtracts the survey contrast within the same draw. The survey rows leave this last comparison blank.
+
+## Table S7b and Table S8
+
+The following paths refer to the output directory of run_study.py. For a local check using fictional inputs, run the demo from the Code directory first. No study data files are included.
+
+For the first three rows of Table S7b, read Tables/Table_S7_Sex_Contrasts.csv. Select the 16-item index, scale original, and metric female_minus_male. Use the estimate for each wave, source and condition. The female and male means on the original scale answer a different question from the centered differences reported in S7.
+
+For the last two rows, read Paper/SQ3_Changes.csv. Select Depressive symptoms. Within each source and condition, add the two female_estimate values for 2005-2007 and 2007-2009. Repeat for male_estimate. Each sum represents the 2009 mean minus the 2005 mean for that group. Round only the final estimates to three decimals. Do not add confidence limits.
+
+Table S8 counts unchanged scores at any level. For each score, compare the same participant's three wave scores within each run. Calculate the percentage of participants with three identical scores and average the three percentages for each model and condition. Averaging the ratings across runs first would answer a different question. The following example uses fictional ratings only. Run it in the Code directory.
+
+```python
+import numpy as np
+import reproduce as study
+
+panel = study.synthetic_panel()
+study.validate(panel)
+def unchanged(scores):
+    constant = np.ptp(scores, axis=-1) == 0
+    return 100 * constant.mean(axis=0).mean()
+
+for measure, items in study.ITEMS.items():
+    human, models = study.scores(panel, items)
+    print(measure, "Survey", round(unchanged(human[:, None, :]), 1))
+    for model in study.MODELS:
+        for condition in study.CONDITIONS:
+            print(measure, model, condition, round(unchanged(models[model][condition]), 1))
+```
+
+Table S14 counts scores of zero on the original scale. Its input is Tables/Minimum_scores.csv. A zero deviation instead means that the score equals the person's own mean. Table S15 counts distinct input messages. Those messages cannot be recovered from the scores.

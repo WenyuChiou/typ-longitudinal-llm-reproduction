@@ -1,4 +1,4 @@
-"""Reproduce electronic Tables S11b, S12a, and S13. No individual records are written."""
+"""Calculate Table S11b and two additional checks by run. Write summaries only."""
 
 import argparse
 import csv

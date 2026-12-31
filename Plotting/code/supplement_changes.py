@@ -1,7 +1,4 @@
-"""Figures 7, 8 and S5. Use the supplied data/Observed_simulated.csv.
-Figure 8 compares female-minus-male means directly. The change panel uses the same participants.
-The two models in this analysis are Qwen 3.8 and Ministral 3.
-"""
+"""Draw Figure S5 from changes in observed and simulated group means."""
 from pathlib import Path
 import hashlib
 import csv
@@ -24,9 +21,7 @@ mpl.rcParams.update({'font.family':font,'pdf.fonttype':42,'ps.fonttype':42,'svg.
     'lines.solid_capstyle':'butt','pdf.use14corefonts':False})
 names=['16-item index','Somatization','Sleep difficulties','Depressive symptoms','Hostility']
 short=['16-item\nindex','Somatization','Sleep\ndifficulties','Depressive\nsymptoms','Hostility']
-years=['2005','2007','2009']
 periods=['2005-2007','2007-2009']
-metrics=['original','centered','change']
 models=['Qwen','Ministral']
 display=['Qwen 3.8','Ministral 3']
 human='Human survey'
@@ -123,49 +118,25 @@ def timefmt(t):
 W0,L,R=624,54,619
 STEP=(R-L)/5
 fs=15.4
-def xloc(j,z,two=False):
-    return L+(j+.5)*STEP+([-26.6,26.6][z] if two else [-35,0,35][z])
-def dates(bottom,two=False):
+def xloc(j,z):
+    return L+(j+.5)*STEP+[-26.6,26.6][z]
+def dates(bottom):
     for j in range(5):
-        for z,yr in enumerate(periods if two else years):
-            x=xloc(j,z,two)
+        for z,yr in enumerate(periods):
+            x=xloc(j,z)
             line(x,bottom,x,bottom+3.5,wire,.84)
-            text(x,bottom+19,timefmt(yr),14.76 if two else 15.45)
-def draw_header_key(x,y,sex=False):
-    assert y-8>=0 and y+10<48 and x>390
-    for code,lab in zip(('F','M') if sex else ('Q','G'),('Female','Male') if sex else display):
-        dotmark(x,y,code,8.6)
-        text(x+11,y,lab,16,ha='left')
-        x+=111 if sex else 116
+            text(x,bottom+19,timefmt(yr),14.76)
 def noteheading(t,y):
     text(10,y,t,17.8,ha='left',bold=True)
-def human_figure():
-    page(W0,593)
-    noteheading('(a) Mean deviation by sex',20)
-    draw_header_key(427,20,sex=True)
-    noteheading('(b) Difference in mean deviations',280)
-    for j in range(2):
-        f=(vaxis(L,R,59,232,-.17,.17,[-.1,0,.1],fs)if j==0 else
-           vaxis(L,R,320,493,-.125,.125,[-.1,-.05,0,.05,.1],fs))
-        for i,o in enumerate(names):
-            for z,yr in enumerate(years):
-                x=xloc(i,z)
-                if j==0:
-                    for s,dx in [('F',-5.9),('M',5.9)]:point(x+dx,0,s,f,lookup(o,'centered',yr,s),sz=7.65,ct=2.65,weight=1.32)
-                else:
-                    point(x,0,'S',f,lookup(o,'centered',yr,'S'),sz=8.35,ct=3.7,weight=1.4)
-    dates(493)
-    head(L,R,559,15.65)
-    export('Figure_7',45)
 def model_key(y):
     for x,c,lab in [(222,'S','Human survey'),(381,'Q',display[0]),(494,'G',display[1])]:
         dotmark(x,y,c,8.7)
         text(x+11,y,lab,15.9,'left')
-def comparison(changes=False):
+def draw_s5():
     page(W0,675)
-    noteheading('Difference in mean changes' if changes else 'Difference in mean deviations',18)
-    mode='change' if changes else 'centered'
-    times=periods if changes else years
+    noteheading('Difference in mean changes',18)
+    mode='change'
+    times=periods
     cache={}
     for i,o in enumerate(names):
         for z,yr in enumerate(times):
@@ -177,20 +148,15 @@ def comparison(changes=False):
         text(10,top,'('+chr(j+97)+')',17.65,ha='left',bold=True)
         text(42,top,'Current'if not j else 'History',17.65,ha='left',bold=True,italic=True)
         if not j:model_key(top)
-        f=(vaxis(L,R,T,B,-.175,.175,[-.1,0,.1],fs) if changes else
-           vaxis(L,R,T,B,-.125,.125,[-.1,-.05,0,.05,.1],fs))
-        step=13.0 if changes else 9.0
+        f=vaxis(L,R,T,B,-.175,.175,[-.1,0,.1],fs)
+        step=13.0
         for i,o in enumerate(names):
             for z,yr in enumerate(times):
-                x=xloc(i,z,changes)
+                x=xloc(i,z)
                 point(x-step,0,'S',f,cache[i,z],sz=6.95,ct=2.85,weight=1.18,stroke='#737A80')
                 for k,dx in [('Q',0),('G',step)]:
                     a=lookup(o,mode,yr,k+cond)
                     point(x+dx,0,k,f,a,sz=6.1,ct=2.7,weight=1.14)
-    dates(B,changes)
+    dates(B)
     head(L,R,B+67,15.65)
-    export('Figure_S5' if changes else 'Figure_8',50 if changes else 75)
-if __name__=='__main__':
-    human_figure()
-    comparison()
-
+    export('Figure_S5',50)

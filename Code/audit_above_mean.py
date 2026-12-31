@@ -1,4 +1,4 @@
-"""Derive Table S12 from the public Current cross-tabulation, without microdata."""
+"""Calculate Table S4e from a locally held Current cross-tabulation."""
 
 import csv
 from pathlib import Path

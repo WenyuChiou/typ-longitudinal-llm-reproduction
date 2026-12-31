@@ -25,3 +25,20 @@ demo/
 replay/
 results/
 .ruff_cache/
+
+# Local manuscript files and model input/output
+*.docx
+*.pdf
+*.xlsx
+*.tsv
+*.pkl
+*.log
+*.json.gz
+*.csv.gz
+*.sqlite*
+*.png
+*.svg
+*.jpg
+*.7z
+*.tar*
+*.gz

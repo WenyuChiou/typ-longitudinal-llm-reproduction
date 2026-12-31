@@ -1,2 +1,3 @@
 -r Code/requirements.txt
 -r Plotting/requirements.txt
+Pillow==12.0.0

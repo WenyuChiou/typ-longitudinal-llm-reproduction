@@ -4,17 +4,21 @@ import csv
 import math
 import hashlib
 import io
+import json
+import numpy as np
 import matplotlib as mpl
 mpl.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
+from matplotlib.patches import Rectangle
+from matplotlib.lines import Line2D
 
 BASE = Path(__file__).resolve().parent
 DATA, OUT = BASE/"data", BASE/"figures"
 OUT.mkdir(exist_ok=True)
 raw=(DATA/'Table_S7_Sex_Contrasts.csv').read_bytes()
 if hashlib.sha256(raw).hexdigest()!='6b5d7c520725d1cd2315c2262c0f5112f0c0d6f20ebf918e00b2a4e4ab1576fb':
-    raise ValueError('Use the accompanying Table S7.')
+    raise ValueError('Check the local input for Table S7.')
 INPUTS={'Table_S7_Sex_Contrasts.csv':raw.decode('utf-8-sig'), 'SQ3_Changes.csv':(DATA/'SQ3_Changes.csv').read_text(encoding='utf-8-sig')}
 # Keep the approved document's exact print width, font, ticks, and export settings.
 mpl.rcParams.update({"savefig.bbox": None, "xtick.major.pad":3, "ytick.major.pad":3,
@@ -153,5 +157,5 @@ def vertical(scale):
 
 if __name__=='__main__':
     vertical('original')
-    from draw_sq3 import comparison
-    comparison(True)
+    from supplement_changes import draw_s5
+    draw_s5()

@@ -1,4 +1,4 @@
-"""Recalculate the descriptive summary in Table S8a from aligned item arrays."""
+"""Calculate the within-person standard deviations for Table S4c."""
 
 import argparse
 import csv

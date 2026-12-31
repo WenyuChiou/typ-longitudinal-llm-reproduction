@@ -127,7 +127,7 @@ def build(source, output):
     estimates, by_run = condition_results(tables)
     write(out / "SQ2_Estimates.csv", estimates)
     write(out / "SQ2_By_Run.csv", by_run)
-    # Table 2 combines the two later waves. SQ2_Estimates.csv covers all three waves.
+    # Table_2.csv combines the two later waves for Tables S6a and S6c. SQ2_Estimates.csv covers all three waves.
     later = read(source / "Table_S6a_Later_Waves.csv")
     write(
         out / "Table_2.csv",
