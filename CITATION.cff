@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "Please cite the PsyArXiv preprint when using this code."
+title: "Symptom fluctuations in the Taiwan Youth Project"
+type: software
+authors:
+  - family-names: Chiou
+    given-names: Wenyu
+  - family-names: Chiou
+    given-names: Hawjeng
+repository-code: "https://github.com/WenyuChiou/typ-longitudinal-llm-reproduction"
+license: MIT
+preferred-citation:
+  type: article
+  authors:
+    - family-names: Chiou
+      given-names: Wenyu
+    - family-names: Chiou
+      given-names: Hawjeng
+  title: "Evaluating How Well Large Language Models Reproduce Within-Person Symptom Fluctuations in a Longitudinal Survey"
+  journal: PsyArXiv
+  year: 2026
+  doi: "10.31234/tw682"
+  url: "https://www.psyarxiv.org/preprint/tw682"

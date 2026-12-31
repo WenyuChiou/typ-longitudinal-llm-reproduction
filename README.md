@@ -29,6 +29,29 @@ Reproducing the reported estimates also requires the original model responses. W
 
 ## Citation
 
-Chiou, W., & Chiou, H. (2026). *[Evaluating How Well Large Language Models Reproduce Within-Person Symptom Fluctuations in a Longitudinal Survey](https://doi.org/10.31234/tw682)*. PsyArXiv.
+**APA 7**
+
+Chiou, W., & Chiou, H. (2026). *Evaluating how well large language models reproduce within-person symptom fluctuations in a longitudinal survey* [Preprint]. PsyArXiv. [https://doi.org/10.31234/tw682](https://doi.org/10.31234/tw682)
+
+<details>
+<summary>BibTeX</summary>
+
+```bibtex
+@misc{chiou2026tw682,
+  author    = {Chiou, Wenyu and Chiou, Hawjeng},
+  title     = {Evaluating How Well Large Language Models Reproduce Within-Person Symptom Fluctuations in a Longitudinal Survey},
+  year      = {2026},
+  publisher = {PsyArXiv},
+  note      = {Preprint},
+  doi       = {10.31234/tw682},
+  url       = {https://www.psyarxiv.org/preprint/tw682}
+}
+```
+
+</details>
+
+To cite the exact version used for the figures and tables in this repository, use the **version 2 DOI** [https://doi.org/10.31234/tw682_v2](https://doi.org/10.31234/tw682_v2).
+
+## License
 
 The [MIT License](LICENSE) covers the authors’ original Python code only. [Data terms and version history](docs/paper-guide.md#access-and-version-history)
